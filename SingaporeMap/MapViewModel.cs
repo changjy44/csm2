@@ -23,6 +23,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
 
     public AsyncCommand OpenCommand { get; }
     public DelegateCommand CloseCommand { get; }
+    public AnnotationViewModel Annotations { get; } = new();
     public GraphicsOverlayCollection Overlays { get; } = new();
     public StoreGeometry[] Items { get; private set; } = [];
 
@@ -92,6 +93,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             }
             Items = items;
             Overlays.Add(overlay);
+            Overlays.Add(Annotations.Overlay);
             Maps = maps;
             SelectedMap = maps.FirstOrDefault(m =>
                 m.Item?.Title?.Contains("Day", StringComparison.OrdinalIgnoreCase) == true) ?? maps[0];
@@ -108,6 +110,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         disposed = true;
+        Annotations.CancelCommand.Execute(null);
         SelectedMap = null;
         Overlays.Clear();
         package?.Close();

@@ -1,3 +1,4 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Window
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -5,60 +6,158 @@
     xmlns:dx="http://schemas.devexpress.com/winfx/2008/xaml/core"
     xmlns:mvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
     xmlns:local="clr-namespace:SingaporeMap"
-    Title="Singapore Map" Width="1100" Height="740" MinWidth="560" MinHeight="380"
+    Title="Singapore Map" Width="1100"
+    Height="740" MinWidth="800" MinHeight="380"
     WindowStartupLocation="CenterScreen" FontSize="14">
     <Window.DataContext>
-        <local:MapViewModel/>
+        <local:MapViewModel />
     </Window.DataContext>
     <mvvm:Interaction.Behaviors>
-        <mvvm:EventToCommand EventName="Loaded" Command="{Binding OpenCommand}"/>
-        <mvvm:EventToCommand EventName="Closed" Command="{Binding CloseCommand}"/>
+        <mvvm:EventToCommand EventName="Loaded" Command="{Binding OpenCommand}" />
+        <mvvm:EventToCommand EventName="Closed" Command="{Binding CloseCommand}" />
     </mvvm:Interaction.Behaviors>
     <Window.Resources>
-        <BooleanToVisibilityConverter x:Key="VisibleIf"/>
+        <BooleanToVisibilityConverter x:Key="VisibleIf" />
+        <local:TapLocationConverter x:Key="TapLocation" />
     </Window.Resources>
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Background="#132E3C" Height="60">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0">
-                <TextBlock Text="Map style" Foreground="#C6DCE4" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                <ComboBox ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
-                          DisplayMemberPath="Item.Title" Width="190" Height="32" Padding="8,4"
-                          VerticalContentAlignment="Center" AutomationProperties.Name="Map style"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="20,0">
-                <Path Data="M0,4 L8,0 16,4 24,0 V18 L16,22 8,18 0,22 Z M8,0 V18 M16,4 V22"
-                      Stroke="#63E4C2" StrokeThickness="2" StrokeLineJoin="Round" VerticalAlignment="Center"/>
-                <TextBlock Text="Singapore" Foreground="White" FontSize="21" FontWeight="SemiBold"
-                           Margin="14,0" VerticalAlignment="Center"/>
-            </StackPanel>
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding Annotations.CancelCommand}" />
+    </Window.InputBindings>
+    <Grid>
+        <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Annotations.IsEnteringText}" Value="True">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <Grid DockPanel.Dock="Top" Height="60">
+                <DockPanel Background="#132E3C">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Annotations.IsPlacing}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0">
+                        <TextBlock Text="Map style" Foreground="#C6DCE4" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <ComboBox ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
+                            DisplayMemberPath="Item.Title" Width="190"
+                            Height="32"
+                            Padding="8,4" VerticalContentAlignment="Center"
+                            AutomationProperties.Name="Map style" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="20,0">
+                        <Path Data="M0,4 L8,0 16,4 24,0 V18 L16,22 8,18 0,22 Z M8,0 V18 M16,4 V22" Stroke="#63E4C2" StrokeThickness="2" StrokeLineJoin="Round"
+                            VerticalAlignment="Center" />
+                        <TextBlock Text="Singapore" Foreground="White" FontSize="21" FontWeight="SemiBold"
+                            Margin="14,0"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedMap}" Value="{x:Null}">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <dx:SimpleButton Content="Add point" Command="{Binding Annotations.AddPointCommand}"
+                            Height="32" Width="98"
+                            Margin="0,0,8,0" />
+                        <dx:SimpleButton Content="Add text" Command="{Binding Annotations.AddTextCommand}"
+                            Height="32" Width="98"
+                            Margin="0,0,8,0" />
+                        <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
+                            ToolTip="Remove the last point or label"
+                            Height="32" Width="68" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Background="#D9F7EF" DataContext="{Binding Annotations}"
+                    Visibility="{Binding IsPlacing, Converter={StaticResource VisibleIf}}">
+                    <dx:SimpleButton DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}"
+                        Padding="12,4"
+                        VerticalAlignment="Center"
+                        Margin="12,6,18,6" />
+                    <TextBlock Text="{Binding Instruction}" Foreground="#123E38"
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        Margin="20,0,0,0" />
+                </DockPanel>
+            </Grid>
+            <Grid Background="#EFF4F6">
+                <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
+                    <mvvm:Interaction.Behaviors>
+                        <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.PlaceCommand}"
+                            EventArgsConverter="{StaticResource TapLocation}" PassEventArgsToCommand="True" />
+                    </mvvm:Interaction.Behaviors>
+                </esri:MapView>
+                <Border Background="White"
+                    Padding="22" CornerRadius="6"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding OpenCommand.IsExecuting, Converter={StaticResource VisibleIf}}">
+                    <StackPanel>
+                        <TextBlock Text="Loading map and graphics..." />
+                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Background="White"
+                    Padding="24" CornerRadius="6" MaxWidth="460"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="Could not load map and graphics" FontWeight="SemiBold" FontSize="17" />
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Margin="0,10,0,16" />
+                        <dx:SimpleButton Content="Try again" Command="{Binding OpenCommand}" Padding="16,6" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </DockPanel>
-        <Grid Background="#EFF4F6">
-            <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}"
-                          GraphicsOverlays="{Binding Overlays, Mode=OneWay}"/>
-            <Border Background="White" Padding="22" CornerRadius="6" HorizontalAlignment="Center"
-                    VerticalAlignment="Center" Visibility="{Binding OpenCommand.IsExecuting, Converter={StaticResource VisibleIf}}">
+        <Grid Background="#66132E3C" DataContext="{Binding Annotations}"
+            Visibility="{Binding IsEnteringText, Converter={StaticResource VisibleIf}}">
+            <Border Background="White" CornerRadius="8"
+                Padding="24" Width="400"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle">
                 <StackPanel>
-                    <TextBlock Text="Loading map and graphics..."/>
-                    <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"/>
-                </StackPanel>
-            </Border>
-            <Border Background="White" Padding="24" CornerRadius="6" MaxWidth="460"
-                    VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <StackPanel>
-                    <TextBlock Text="Could not load map and graphics" FontWeight="SemiBold" FontSize="17"/>
-                    <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Margin="0,10,0,16"/>
-                    <dx:SimpleButton Content="Try again" Command="{Binding OpenCommand}" Padding="16,6" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Add text" FontSize="20" FontWeight="SemiBold" Foreground="#132E3C" />
+                    <Label Content="What text should appear on the map?" Target="{Binding ElementName=LabelInput}"
+                        Padding="0"
+                        Margin="0,14,0,8" />
+                    <TextBox x:Name="LabelInput" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}"
+                        Padding="8" FontSize="16"
+                        AutomationProperties.Name="Map text">
+                        <mvvm:Interaction.Behaviors>
+                            <mvvm:FocusBehavior EventName="IsVisibleChanged" />
+                        </mvvm:Interaction.Behaviors>
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ConfirmCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <dx:SimpleButton Content="Cancel" Command="{Binding CancelCommand}" Padding="14,6" />
+                        <dx:SimpleButton Content="Choose location" Command="{Binding ConfirmCommand}" Margin="10,0,0,0" Padding="14,6" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>
-    </DockPanel>
+    </Grid>
 </Window>

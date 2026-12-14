@@ -31,3 +31,9 @@ StoreReader retains GraphicStyles on each intermediate geometry. StoreSymbols us
 The supplied Style fields are null. SymbolStyles.Name and Category select the named presets. Hollow uses a transparent interior, Arrow at End uses the native end marker, and Square 2 uses a solid square. IDs, categories, names and Objectype are retained as graphic attributes when supplied.
 
 The export omits the Engine symbol library definitions. Country 1 uses Times New Roman with a white halo for contrast. 10% Crosshatch uses two diagonal hatch layers spaced 12 DIPs apart, each with 0.6 DIP strokes. Unknown presets use basic styling. Black source strokes may be hard to see on the Dark map.
+
+## Adding points and labels
+
+Select **Add point** and click the map once. For a label, select **Add text**, enter the text, press Enter or select **Choose location**, then click the map. Escape or **Cancel** abandons the current placement. **Undo** removes the most recent addition.
+
+AnnotationViewModel manages a separate in-memory overlay. Its graphics stay visible across Day and Dark map changes and are discarded when the window closes. These actions leave store.json unchanged.
