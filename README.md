@@ -37,3 +37,9 @@ The export omits the Engine symbol library definitions. Country 1 uses Times New
 Select **Add point** and click the map once. For a label, select **Add text**, enter the text, press Enter or select **Choose location**, then click the map. Escape or **Cancel** abandons the current placement. **Undo** removes the most recent addition.
 
 AnnotationViewModel manages a separate in-memory overlay. Its graphics stay visible across Day and Dark map changes and are discarded when the window closes. These actions leave store.json unchanged.
+
+## Drawing polylines
+
+Select **Add polyline**. Left-click to set the first vertex and each subsequent vertex. The dashed segment follows the mouse while solid segments show the fixed path. Right-click finishes at the last left-clicked vertex. Fewer than two distinct vertices produce no line.
+
+**Esc** or **Cancel** discards the entire active sketch and returns to browsing. Select **Add polyline** again to start fresh. **Undo** removes a completed polyline as one annotation. Like points and labels, polylines are session-only.

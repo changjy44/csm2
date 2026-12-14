@@ -16,11 +16,14 @@ public sealed class TapLocationConverter : IEventArgsConverter
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Tool { Browse, Point, EnterText, Text }
+    private enum Tool { Browse, Point, EnterText, Text, Polyline }
 
+    public PolylineSketch Sketch { get; } = new();
     public GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
     public DelegateCommand AddPointCommand { get; }
     public DelegateCommand AddTextCommand { get; }
+    public DelegateCommand AddPolylineCommand { get; }
+    public DelegateCommand FinishPolylineCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
     public DelegateCommand<MapPoint> PlaceCommand { get; }
@@ -30,6 +33,14 @@ public sealed class AnnotationViewModel : ViewModelBase
     {
         AddPointCommand = new DelegateCommand(() => Mode = Tool.Point);
         AddTextCommand = new DelegateCommand(() => Mode = Tool.EnterText);
+        AddPolylineCommand = new DelegateCommand(() => Mode = Tool.Polyline);
+        FinishPolylineCommand = new DelegateCommand(() =>
+        {
+            if (!IsDrawing) return;
+            if (Sketch.CompletedLine is { } line)
+                Overlay.Graphics.Add(new Graphic(line, StoreSymbols.Create(line, null)));
+            Reset();
+        });
         ConfirmCommand = new DelegateCommand(() => Mode = Tool.Text,
             () => IsEnteringText && !string.IsNullOrWhiteSpace(Label));
         CancelCommand = new DelegateCommand(Reset);
@@ -50,16 +61,21 @@ public sealed class AnnotationViewModel : ViewModelBase
             mode = value;
             RaisePropertyChanged(nameof(IsEnteringText));
             RaisePropertyChanged(nameof(IsPlacing));
+            RaisePropertyChanged(nameof(IsDrawing));
             RaisePropertyChanged(nameof(Instruction));
             ConfirmCommand.RaiseCanExecuteChanged();
         }
     }
 
     public bool IsEnteringText => Mode == Tool.EnterText;
-    public bool IsPlacing => Mode is Tool.Point or Tool.Text;
-    public string Instruction => Mode == Tool.Text
-        ? $"Click the map to place “{Label.Trim()}”"
-        : "Click the map to place a point";
+    public bool IsDrawing => Mode == Tool.Polyline;
+    public bool IsPlacing => IsDrawing || Mode is Tool.Point or Tool.Text;
+    public string Instruction => Mode switch
+    {
+        Tool.Polyline => "Left-click to add vertices. Right-click to finish. Esc to discard.",
+        Tool.Text => $"Click the map to place “{Label.Trim()}”",
+        _ => "Click the map to place a point"
+    };
 
     public string Label
     {
@@ -73,7 +89,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     private void Place(MapPoint? location)
     {
-        if (!IsPlacing || location == null) return;
+        if (Mode is not (Tool.Point or Tool.Text) || location == null) return;
         var style = Mode == Tool.Text
             ? new GraphicStyles(new BasicStyles(null, null, Label.Trim(), 9), null)
             : null;
@@ -83,6 +99,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     private void Reset()
     {
+        Sketch.Clear();
         Mode = Tool.Browse;
         Label = string.Empty;
         UndoCommand.RaiseCanExecuteChanged();
