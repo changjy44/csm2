@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Esri.ArcGISRuntime.WPF" Version="200.8.2" />
+    <PackageReference Include="DevExpress.Wpf.Core" Version="25.1.3" />
+    <PackageReference Include="DevExpress.Mvvm" Version="25.1.3" />
+    <Content Include="..\Singapore.mmpk" Link="Singapore.mmpk" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\store.json" Link="store.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,33 @@
+# Singapore Map
+
+Open SingaporeMap.sln in Visual Studio with the .NET desktop development workload and .NET 10 support. Restore NuGet packages and press F5. Alternatively, run the following from the solution folder.
+
+```powershell
+dotnet run --project SingaporeMap
+```
+
+The x64 WPF app uses Esri.ArcGISRuntime.WPF 200.8.2 and DevExpress WPF Core and MVVM 25.1.3. Restore requires access to those packages through NuGet sources or the local package cache.
+
+Keep Singapore.mmpk beside the solution. The build copies it next to the executable when newer. Map packages are excluded from Git. The original package stays unchanged.
+
+Drag to pan, scroll to zoom and use Map style to switch between StreetMap Day and StreetMap Dark.
+
+MainWindow.xaml binds the ArcGIS MapView and style selector to MapViewModel. A DevExpress EventToCommand triggers asynchronous loading. The view model keeps the package open until the window closes and exposes a retry command for load failures.
+
+The local build showed DevExpress warning DX1001 (evaluation only) and the ArcGIS developer watermark. Configure your licenses before distribution.
+
+## Store overlay
+
+Keep store.json beside SingaporeMap.sln. The project copies it to the output directory on build. On startup, StoreReader deserializes DataElements and parses each XmlSerialData value into a typed record retained in MapViewModel.Items. The reader covers the supplied 2D ArcGIS 10.8 PointN, PolylineN and PolygonN data with numeric spatial reference IDs, point arrays and segment arrays. An invalid XML entry stops loading and reports its zero-based index.
+
+StoreGraphics creates one graphic per record with a StoreIndex attribute. Cubic Bezier and elliptic arc segments remain native curves. Both maps open at the combined graphics extent with padding. With an empty DataElements array the package viewpoint is used.
+
+MainWindow is XAML only. DevExpress EventToCommand connects Loaded and Closed to OpenCommand and CloseCommand. The MapView binds to SelectedMap and Overlays, so switching maps keeps the same overlay.
+
+## ArcGIS Engine styles
+
+StoreReader retains GraphicStyles on each intermediate geometry. StoreSymbols uses BasicStyles for colors, line widths, marker sizes, text and rotation. The converter interprets ColorCode as OLE_COLOR (low byte red, next green, next blue) and treats sizes and widths as typographic points, converted to Runtime DIPs at 96/72. A point with nonblank BasicStyles.Text gets a single centered TextSymbol. Unstyled records retain the previous defaults.
+
+The supplied Style fields are null. SymbolStyles.Name and Category select the named presets. Hollow uses a transparent interior, Arrow at End uses the native end marker, and Square 2 uses a solid square. IDs, categories, names and Objectype are retained as graphic attributes when supplied.
+
+The export omits the Engine symbol library definitions. Country 1 uses Times New Roman with a white halo for contrast. 10% Crosshatch uses two diagonal hatch layers spaced 12 DIPs apart, each with 0.6 DIP strokes. Unknown presets use basic styling. Black source strokes may be hard to see on the Dark map.

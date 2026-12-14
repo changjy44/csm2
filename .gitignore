@@ -1,0 +1,8 @@
+.cli/
+.vs/
+bin/
+obj/
+*.user
+*.mmpk
+/Singapore.mmpk
+/store.json
