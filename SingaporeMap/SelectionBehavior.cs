@@ -2,9 +2,11 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
 using DevExpress.Mvvm.UI.Interactivity;
 using Esri.ArcGISRuntime.UI.Controls;
+using Esri.ArcGISRuntime.Symbology;
 
 namespace SingaporeMap;
 
@@ -12,7 +14,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
 {
     public static readonly DependencyProperty SelectionProperty = DependencyProperty.Register(
         nameof(Selection), typeof(GraphicSelection), typeof(SelectionBehavior),
-        new PropertyMetadata(null, (sender, _) => ((SelectionBehavior)sender).Stop()));
+        new PropertyMetadata(null, (sender, _) => ((SelectionBehavior)sender).ResetFrame()));
 
     public GraphicSelection? Selection
     {
@@ -25,6 +27,9 @@ public sealed class SelectionBehavior : Behavior<MapView>
     private sealed class Gesture(Point start)
     {
         public Point Current;
+        public Point Start => start;
+        public Point MarkerCenter;
+        public ResizeHandle? Handle;
         public bool Dragging;
         public bool Ready;
         public bool Released;
@@ -38,6 +43,32 @@ public sealed class SelectionBehavior : Behavior<MapView>
     }
 
     private Gesture? active;
+    private SelectionFrame? frame;
+    private AdornerLayer? layer;
+
+    private void ResetFrame()
+    {
+        Stop();
+        if (frame == null) return;
+        layer?.Remove(frame);
+        frame = null;
+        layer = null;
+        AssociatedObject.ClearValue(FrameworkElement.CursorProperty);
+    }
+
+    private void RefreshFrame()
+    {
+        if (frame == null && Selection?.Selected != null)
+        {
+            layer = AdornerLayer.GetAdornerLayer(AssociatedObject);
+            if (layer == null) return;
+            frame = new SelectionFrame(AssociatedObject);
+            layer.Add(frame);
+        }
+        frame?.Refresh(Selection?.Selected);
+    }
+
+    private void ViewChanged(object? sender, EventArgs e) => RefreshFrame();
 
     protected override void OnAttached()
     {
@@ -46,11 +77,15 @@ public sealed class SelectionBehavior : Behavior<MapView>
         AssociatedObject.PreviewMouseMove += Move;
         AssociatedObject.PreviewMouseLeftButtonUp += Release;
         AssociatedObject.LostMouseCapture += LostCapture;
+        AssociatedObject.ViewpointChanged += ViewChanged;
+        AssociatedObject.SizeChanged += ViewChanged;
     }
 
     protected override void OnDetaching()
     {
-        Stop();
+        ResetFrame();
+        AssociatedObject.ViewpointChanged -= ViewChanged;
+        AssociatedObject.SizeChanged -= ViewChanged;
         AssociatedObject.PreviewMouseLeftButtonDown -= Press;
         AssociatedObject.PreviewMouseMove -= Move;
         AssociatedObject.PreviewMouseLeftButtonUp -= Release;
@@ -70,6 +105,14 @@ public sealed class SelectionBehavior : Behavior<MapView>
         gesture.Update(position);
         try
         {
+            if (frame?.Hit(position) is { } handle)
+            {
+                gesture.Handle = handle;
+                gesture.MarkerCenter = frame.Center;
+                selection.BeginResize(origin);
+                gesture.Ready = true;
+                return;
+            }
             var hits = await view.IdentifyGraphicsOverlaysAsync(position, 6, false, 1);
             if (active != gesture) return;
             selection.Begin(hits.SelectMany(result => result.Graphics).FirstOrDefault(), origin);
@@ -86,6 +129,9 @@ public sealed class SelectionBehavior : Behavior<MapView>
 
     private void Move(object sender, MouseEventArgs e)
     {
+        if (Selection == null) return;
+        if (active == null && frame != null)
+            AssociatedObject.Cursor = frame.Hit(e.GetPosition(AssociatedObject))?.Cursor;
         if (active is not { Released: false } gesture) return;
         e.Handled = true;
         gesture.Update(e.GetPosition(AssociatedObject));
@@ -106,7 +152,19 @@ public sealed class SelectionBehavior : Behavior<MapView>
     {
         if (!gesture.Ready || Selection is not { } selection) return;
         if (gesture.Dragging && AssociatedObject.ScreenToLocation(gesture.Current) is { } point)
-            selection.Move(point);
+        {
+            if (gesture.Handle is not { } handle) selection.Move(point);
+            else if (selection.Selected?.Symbol is SimpleMarkerSymbol)
+            {
+                // Project onto the selected diagonal, keeping the opposite corner fixed.
+                var diagonal = new Vector(handle.X, handle.Y);
+                var delta = Vector.Multiply(gesture.Current - gesture.Start, diagonal) / 2;
+                selection.ResizeMarker(delta, shift =>
+                    AssociatedObject.ScreenToLocation(gesture.MarkerCenter + diagonal * shift));
+            }
+            else selection.ResizeShape(point, handle.X, -handle.Y);
+        }
+        RefreshFrame();
         if (!gesture.Released) return;
         selection.End();
         active = null;
@@ -122,6 +180,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         if (active == null) return;
         active = null;
         Selection?.End(cancel: true);
+        frame?.Refresh(Selection?.Selected);
         if (AssociatedObject.IsMouseCaptured) AssociatedObject.ReleaseMouseCapture();
     }
 }

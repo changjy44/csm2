@@ -67,3 +67,11 @@ Select **Draw ellipse**. Hold the left mouse button and drag from one corner of 
 Choose **Select** and click an imported graphic or a drawing to highlight it. Drag from the graphic to move it and release to keep its new position. Click empty map space to clear the highlight. **Esc** or **Done** exits selection mode. Escape during a drag restores the position from before the drag.
 
 Moves last for the session and leave store.json unchanged. **Undo** still removes the most recent drawing. It does not reverse moves.
+
+## Resizing graphics
+
+In **Select** mode, click a graphic to display its dotted bounding box. Drag a side handle to change width or height, or a corner to change both independently. The opposite edge or corner stays fixed. A horizontal or vertical line can be pulled into a diagonal.
+
+Point markers have four corner handles. The drag follows the diagonal and preserves the marker proportions. Text has a dotted box without handles and can still be moved.
+
+Release to keep the change for this session. Press **Esc** during a resize to restore the original size and exit selection mode. **Undo** removes the most recently drawn annotation and does not reverse a resize.
