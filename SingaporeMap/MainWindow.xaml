@@ -59,32 +59,36 @@
                             Margin="14,0"
                             VerticalAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding SelectedMap}" Value="{x:Null}">
-                                        <Setter Property="IsEnabled" Value="False" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <dx:SimpleButton Content="Add point" Command="{Binding Annotations.AddPointCommand}"
-                            Height="32" Width="84"
-                            Margin="0,0,8,0" />
-                        <dx:SimpleButton Content="Add text" Command="{Binding Annotations.AddTextCommand}"
-                            Height="32" Width="80"
-                            Margin="0,0,8,0" />
-                        <dx:SimpleButton Content="Add polyline" Command="{Binding Annotations.AddPolylineCommand}"
-                            Height="32" Width="100" Margin="0,0,8,0" />
-                        <dx:SimpleButton Content="Draw freehand" Command="{Binding Annotations.DrawFreehandCommand}"
-                            Height="32" Width="116" Margin="0,0,8,0" />
-                        <dx:SimpleButton Content="Draw circle" Command="{Binding Annotations.DrawCircleCommand}"
-                            Height="32" Width="98" Margin="0,0,8,0" />
-                        <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
-                            ToolTip="Remove the last annotation"
-                            Height="32" Width="68" />
-                    </StackPanel>
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedMap}" Value="{x:Null}">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <dx:SimpleButton Content="Add point" Command="{Binding Annotations.AddPointCommand}"
+                                Height="32" Width="84"
+                                Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Add text" Command="{Binding Annotations.AddTextCommand}"
+                                Height="32" Width="80"
+                                Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Add polyline" Command="{Binding Annotations.AddPolylineCommand}"
+                                Height="32" Width="100" Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Draw freehand" Command="{Binding Annotations.DrawFreehandCommand}"
+                                Height="32" Width="116" Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Draw circle" Command="{Binding Annotations.DrawCircleCommand}"
+                                Height="32" Width="98" Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Draw polygon" Command="{Binding Annotations.DrawPolygonCommand}"
+                                Height="32" Width="112" Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
+                                ToolTip="Remove the last annotation"
+                                Height="32" Width="68" />
+                        </StackPanel>
+                    </Viewbox>
                 </DockPanel>
                 <DockPanel Background="#D9F7EF" DataContext="{Binding Annotations}"
                     Visibility="{Binding IsPlacing, Converter={StaticResource VisibleIf}}">

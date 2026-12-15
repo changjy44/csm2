@@ -51,3 +51,9 @@ Select **Draw freehand** and drag with the left mouse button held down. Release 
 ## Drawing circles
 
 Select **Draw circle**, then left-click the center. Move the pointer to preview the circle and its dashed radius. Left-click the edge to finish. The center marker and radius disappear. **Esc** or **Cancel** discards the preview. A completed circle is a native circular arc polygon in the map projection and can be removed with **Undo**. Like other annotations, circles last for the current session.
+
+## Drawing polygons
+
+Select **Draw polygon** and left-click to add corners. The first click starts a dashed line to the pointer. After the second click, a translucent preview includes the pointer and closes back to the first vertex. Solid edges connect fixed vertices.
+
+Right-click to close the polygon using only left-clicked vertices. A polygon needs at least three corners enclosing an area. **Esc** discards the current sketch. **Undo** removes the last completed annotation. Polygons remain in memory for the current session.

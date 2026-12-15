@@ -79,13 +79,13 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
         if (e.ChangedButton == MouseButton.Right)
         {
             e.Handled = true;
-            model.FinishPolylineCommand.Execute(null);
+            model.FinishSketchCommand.Execute(null);
         }
         else if (e.ChangedButton == MouseButton.Left)
         {
             e.Handled = true;
             var point = AssociatedObject.ScreenToLocation(e.GetPosition(AssociatedObject));
-            if (point != null) model.Sketch.AddVertex(point);
+            if (point != null) model.AddVertex(point);
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
             return;
         }
         if (Annotations is { IsDrawing: true } model)
-            model.Sketch.MoveCursor(AssociatedObject.ScreenToLocation(e.GetPosition(AssociatedObject)));
+            model.MoveCursor(AssociatedObject.ScreenToLocation(e.GetPosition(AssociatedObject)));
     }
 
     private void Sample(Point position, bool final = false)
@@ -142,6 +142,6 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
     private void OnMouseLeave(object sender, MouseEventArgs e)
     {
         if (Annotations is { IsDrawingCircle: true } circle) circle.Circle.Update(null);
-        if (Annotations is { IsDrawing: true } model) model.Sketch.MoveCursor(null);
+        if (Annotations is { IsDrawing: true } model) model.MoveCursor(null);
     }
 }

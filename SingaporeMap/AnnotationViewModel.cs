@@ -16,7 +16,7 @@ public sealed class TapLocationConverter : IEventArgsConverter
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle }
+    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon }
 
     public PolylineSketch Sketch { get; } = new();
     public CircleSketch Circle { get; } = new();
@@ -26,7 +26,8 @@ public sealed class AnnotationViewModel : ViewModelBase
     public DelegateCommand AddPolylineCommand { get; }
     public DelegateCommand DrawFreehandCommand { get; }
     public DelegateCommand DrawCircleCommand { get; }
-    public DelegateCommand FinishPolylineCommand { get; }
+    public DelegateCommand DrawPolygonCommand { get; }
+    public DelegateCommand FinishSketchCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
     public DelegateCommand CancelCommand { get; }
     public DelegateCommand<MapPoint> PlaceCommand { get; }
@@ -39,7 +40,8 @@ public sealed class AnnotationViewModel : ViewModelBase
         AddPolylineCommand = new DelegateCommand(() => Mode = Tool.Polyline);
         DrawFreehandCommand = new DelegateCommand(() => Mode = Tool.Freehand);
         DrawCircleCommand = new DelegateCommand(() => Mode = Tool.Circle);
-        FinishPolylineCommand = new DelegateCommand(() =>
+        DrawPolygonCommand = new DelegateCommand(() => Mode = Tool.Polygon);
+        FinishSketchCommand = new DelegateCommand(() =>
         {
             if (!IsDrawing) return;
             CommitSketch();
@@ -74,7 +76,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     }
 
     public bool IsEnteringText => Mode == Tool.EnterText;
-    public bool IsDrawing => Mode == Tool.Polyline;
+    public bool IsDrawing => Mode is Tool.Polyline or Tool.Polygon;
     public bool IsFreehand => Mode == Tool.Freehand;
     public bool IsDrawingCircle => Mode == Tool.Circle;
     public bool IsPlacing => IsDrawing || IsFreehand || IsDrawingCircle || Mode is Tool.Point or Tool.Text;
@@ -83,6 +85,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         Tool.Circle when Circle.HasCenter => "Move the mouse to set the radius. Left-click to finish or press Esc to cancel.",
         Tool.Circle => "Left-click the center of the circle. Press Esc to cancel.",
         Tool.Polyline => "Left-click to add vertices. Right-click to finish. Esc to discard.",
+        Tool.Polygon => "Left-click to add at least three corners. Right-click to close the polygon. Esc to discard.",
         Tool.Freehand => "Freehand   |   Hold the left mouse button and drag to draw. Release to finish a stroke. Esc cancels the current stroke and exits.",
         Tool.Text => $"Click the map to place “{Label.Trim()}”",
         _ => "Click the map to place a point"
@@ -124,10 +127,15 @@ public sealed class AnnotationViewModel : ViewModelBase
         Reset();
     }
 
+    public void AddVertex(MapPoint point) => Sketch.AddVertex(point, polygon: Mode == Tool.Polygon);
+
+    public void MoveCursor(MapPoint? point) => Sketch.MoveCursor(point, polygon: Mode == Tool.Polygon);
+
     private void CommitSketch()
     {
-        if (Sketch.CompletedLine is { } line)
-            Overlay.Graphics.Add(new Graphic(line, StoreSymbols.Create(line, null)));    
+        Geometry? geometry = Mode == Tool.Polygon ? Sketch.CreatePolygon() : Sketch.CompletedLine;
+        if (geometry != null)
+            Overlay.Graphics.Add(new Graphic(geometry, StoreSymbols.Create(geometry, null)));
     }
 
     public void FinishStroke()
