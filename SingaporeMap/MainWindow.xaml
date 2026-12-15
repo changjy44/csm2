@@ -46,14 +46,13 @@
                         </Style>
                     </DockPanel.Style>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0">
-                        <TextBlock Text="Map style" Foreground="#C6DCE4" VerticalAlignment="Center" Margin="0,0,12,0" />
                         <ComboBox ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
-                            DisplayMemberPath="Item.Title" Width="154"
+                            DisplayMemberPath="Item.Title" Width="140" ToolTip="Map style"
                             Height="32"
                             Padding="8,4" VerticalContentAlignment="Center"
                             AutomationProperties.Name="Map style" />
                     </StackPanel>
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="20,0">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="16,0,4,0">
                         <Path Data="M0,4 L8,0 16,4 24,0 V18 L16,22 8,18 0,22 Z M8,0 V18 M16,4 V22" Stroke="#63E4C2" StrokeThickness="2" StrokeLineJoin="Round"
                             VerticalAlignment="Center" />
                         <TextBlock Text="Singapore" Foreground="White" FontSize="21" FontWeight="SemiBold"
@@ -80,6 +79,8 @@
                             Height="32" Width="100" Margin="0,0,8,0" />
                         <dx:SimpleButton Content="Draw freehand" Command="{Binding Annotations.DrawFreehandCommand}"
                             Height="32" Width="116" Margin="0,0,8,0" />
+                        <dx:SimpleButton Content="Draw circle" Command="{Binding Annotations.DrawCircleCommand}"
+                            Height="32" Width="98" Margin="0,0,8,0" />
                         <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
                             ToolTip="Remove the last annotation"
                             Height="32" Width="68" />

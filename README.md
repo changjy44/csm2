@@ -47,3 +47,7 @@ Select **Add polyline**. Left-click to set the first vertex and each subsequent 
 ## Drawing freehand
 
 Select **Draw freehand** and drag with the left mouse button held down. Release to finish one stroke, then drag again to start another. Press **Esc** to exit and discard any unfinished stroke. Completed strokes stay on the map for the session and can be undone individually after exiting.
+
+## Drawing circles
+
+Select **Draw circle**, then left-click the center. Move the pointer to preview the circle and its dashed radius. Left-click the edge to finish. The center marker and radius disappear. **Esc** or **Cancel** discards the preview. A completed circle is a native circular arc polygon in the map projection and can be removed with **Undo**. Like other annotations, circles last for the current session.

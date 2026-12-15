@@ -95,6 +95,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             Overlays.Add(overlay);
             Overlays.Add(Annotations.Overlay);
             Overlays.Add(Annotations.Sketch.Overlay);
+            Overlays.Add(Annotations.Circle.Overlay);
             Maps = maps;
             SelectedMap = maps.FirstOrDefault(m =>
                 m.Item?.Title?.Contains("Day", StringComparison.OrdinalIgnoreCase) == true) ?? maps[0];
