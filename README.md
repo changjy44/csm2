@@ -43,3 +43,7 @@ AnnotationViewModel manages a separate in-memory overlay. Its graphics stay visi
 Select **Add polyline**. Left-click to set the first vertex and each subsequent vertex. The dashed segment follows the mouse while solid segments show the fixed path. Right-click finishes at the last left-clicked vertex. Fewer than two distinct vertices produce no line.
 
 **Esc** or **Cancel** discards the entire active sketch and returns to browsing. Select **Add polyline** again to start fresh. **Undo** removes a completed polyline as one annotation. Like points and labels, polylines are session-only.
+
+## Drawing freehand
+
+Select **Draw freehand** and drag with the left mouse button held down. Release to finish one stroke, then drag again to start another. Press **Esc** to exit and discard any unfinished stroke. Completed strokes stay on the map for the session and can be undone individually after exiting.

@@ -48,7 +48,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,18,0">
                         <TextBlock Text="Map style" Foreground="#C6DCE4" VerticalAlignment="Center" Margin="0,0,12,0" />
                         <ComboBox ItemsSource="{Binding Maps}" SelectedItem="{Binding SelectedMap, Mode=TwoWay}"
-                            DisplayMemberPath="Item.Title" Width="190"
+                            DisplayMemberPath="Item.Title" Width="154"
                             Height="32"
                             Padding="8,4" VerticalContentAlignment="Center"
                             AutomationProperties.Name="Map style" />
@@ -71,13 +71,15 @@
                             </Style>
                         </StackPanel.Style>
                         <dx:SimpleButton Content="Add point" Command="{Binding Annotations.AddPointCommand}"
-                            Height="32" Width="98"
+                            Height="32" Width="84"
                             Margin="0,0,8,0" />
                         <dx:SimpleButton Content="Add text" Command="{Binding Annotations.AddTextCommand}"
-                            Height="32" Width="98"
+                            Height="32" Width="80"
                             Margin="0,0,8,0" />
                         <dx:SimpleButton Content="Add polyline" Command="{Binding Annotations.AddPolylineCommand}"
-                            Height="32" Width="110" Margin="0,0,8,0" />
+                            Height="32" Width="100" Margin="0,0,8,0" />
+                        <dx:SimpleButton Content="Draw freehand" Command="{Binding Annotations.DrawFreehandCommand}"
+                            Height="32" Width="116" Margin="0,0,8,0" />
                         <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
                             ToolTip="Remove the last annotation"
                             Height="32" Width="68" />
@@ -88,7 +90,17 @@
                     <dx:SimpleButton DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}"
                         Padding="12,4"
                         VerticalAlignment="Center"
-                        Margin="12,6,18,6" />
+                        Margin="12,6,18,6">
+                        <dx:SimpleButton.Style>
+                            <Style TargetType="dx:SimpleButton">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFreehand}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </dx:SimpleButton.Style>
+                    </dx:SimpleButton>
                     <TextBlock Text="{Binding Instruction}" Foreground="#123E38"
                         VerticalAlignment="Center"
                         TextTrimming="CharacterEllipsis"
@@ -98,7 +110,8 @@
             <Grid Background="#EFF4F6">
                 <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
                     <mvvm:Interaction.Behaviors>
-                        <local:PolylineInputBehavior Annotations="{Binding Annotations}" />
+                        <local:PolylineInputBehavior Annotations="{Binding Annotations}"
+                            IsFreehand="{Binding Annotations.IsFreehand}" />
                         <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.PlaceCommand}"
                             EventArgsConverter="{StaticResource TapLocation}" PassEventArgsToCommand="True" />
                     </mvvm:Interaction.Behaviors>

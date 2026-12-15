@@ -28,17 +28,17 @@ public sealed class PolylineSketch
     public GraphicsOverlay Overlay { get; } = new() { Id = "PolylineSketch" };
     public Polyline? CompletedLine => fixedSegments.Geometry as Polyline;
 
-    public void AddVertex(MapPoint point)
+    public void AddVertex(MapPoint point, bool freehand = false)
     {
         if (vertices.Count > 0 && SamePosition(vertices[^1], point)) return;
         vertices.Add(point);
-        HidePreview();
-        handles.Geometry = new Multipoint(vertices);
-        if (vertices.Count == 1)
+        if (!freehand)
         {
-            Overlay.Graphics.Add(handles);
-            return;
+            HidePreview();
+            handles.Geometry = new Multipoint(vertices);
+            if (vertices.Count == 1) Overlay.Graphics.Add(handles);
         }
+        if (vertices.Count == 1) return;
 
         var line = new Polyline(vertices);
         fixedSegments.Geometry = line;
