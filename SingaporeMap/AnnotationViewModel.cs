@@ -16,7 +16,11 @@ public sealed class TapLocationConverter : IEventArgsConverter
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon, Ellipse }
+    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon, Ellipse, Select }
+
+    private readonly GraphicSelection selection = new();
+    public GraphicSelection? Selection => Mode == Tool.Select ? selection : null;
+    public DelegateCommand SelectCommand { get; }
 
     public PolylineSketch Sketch { get; } = new();
     public CircleSketch Circle { get; } = new();
@@ -37,6 +41,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     public AnnotationViewModel()
     {
+        SelectCommand = new DelegateCommand(() => Mode = Tool.Select);
         AddPointCommand = new DelegateCommand(() => Mode = Tool.Point);
         AddTextCommand = new DelegateCommand(() => Mode = Tool.EnterText);
         AddPolylineCommand = new DelegateCommand(() => Mode = Tool.Polyline);
@@ -68,6 +73,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         set
         {
             mode = value;
+            RaisePropertyChanged(nameof(Selection));
             RaisePropertyChanged(nameof(IsEnteringText));
             RaisePropertyChanged(nameof(IsPlacing));
             RaisePropertyChanged(nameof(IsDrawing));
@@ -84,9 +90,10 @@ public sealed class AnnotationViewModel : ViewModelBase
     public bool IsFreehand => Mode == Tool.Freehand;
     public bool IsDrawingCircle => Mode == Tool.Circle;
     public bool UsesDrag => IsFreehand || Mode == Tool.Ellipse;
-    public bool IsPlacing => IsDrawing || UsesDrag || IsDrawingCircle || Mode is Tool.Point or Tool.Text;
+    public bool IsPlacing => Mode is not (Tool.Browse or Tool.EnterText);
     public string Instruction => Mode switch
     {
+        Tool.Select => "Click a graphic to highlight it. Drag to move it. Click empty space to deselect or press Esc to exit.",
         Tool.Ellipse => "Drag from one corner to the opposite corner. Release to finish the ellipse. Esc to discard.",
         Tool.Circle when Circle.HasCenter => "Move the mouse to set the radius. Left-click to finish or press Esc to cancel.",
         Tool.Circle => "Left-click the center of the circle. Press Esc to cancel.",
@@ -177,6 +184,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     private void Reset()
     {
+        selection.Clear();
         Ellipse.Clear();
         Circle.Clear();
         Sketch.Clear();

@@ -61,3 +61,9 @@ Right-click to close the polygon using only left-clicked vertices. A polygon nee
 ## Drawing ellipses
 
 Select **Draw ellipse**. Hold the left mouse button and drag from one corner of the bounding rectangle to the opposite corner. The ellipse follows the pointer. Release to finish, or press **Esc** during the drag to cancel. A drag with no width or height creates no graphic. Use **Undo** to remove a completed ellipse. Ellipses remain on the map for the current session.
+
+## Selecting and moving graphics
+
+Choose **Select** and click an imported graphic or a drawing to highlight it. Drag from the graphic to move it and release to keep its new position. Click empty map space to clear the highlight. **Esc** or **Done** exits selection mode. Escape during a drag restores the position from before the drag.
+
+Moves last for the session and leave store.json unchanged. **Undo** still removes the most recent drawing. It does not reverse moves.

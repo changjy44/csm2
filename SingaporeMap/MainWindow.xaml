@@ -70,6 +70,8 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
+                            <dx:SimpleButton Content="Select" Command="{Binding Annotations.SelectCommand}"
+                                Height="32" Width="66" Margin="0,0,8,0" />
                             <dx:SimpleButton Content="Add point" Command="{Binding Annotations.AddPointCommand}"
                                 Height="32" Width="84"
                                 Margin="0,0,8,0" />
@@ -94,13 +96,17 @@
                 </DockPanel>
                 <DockPanel Background="#D9F7EF" DataContext="{Binding Annotations}"
                     Visibility="{Binding IsPlacing, Converter={StaticResource VisibleIf}}">
-                    <dx:SimpleButton DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}"
+                    <dx:SimpleButton DockPanel.Dock="Right" Command="{Binding CancelCommand}"
                         Padding="12,4"
                         VerticalAlignment="Center"
                         Margin="12,6,18,6">
                         <dx:SimpleButton.Style>
                             <Style TargetType="dx:SimpleButton">
+                                <Setter Property="Content" Value="Done"/>
                                 <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Selection}" Value="{x:Null}">
+                                        <Setter Property="Content" Value="Cancel"/>
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding IsFreehand}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
@@ -117,6 +123,7 @@
             <Grid Background="#EFF4F6">
                 <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
                     <mvvm:Interaction.Behaviors>
+                        <local:SelectionBehavior Selection="{Binding Annotations.Selection}" />
                         <local:PolylineInputBehavior Annotations="{Binding Annotations}"
                             UsesDrag="{Binding Annotations.UsesDrag}" />
                         <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.PlaceCommand}"
