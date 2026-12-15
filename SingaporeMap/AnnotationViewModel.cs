@@ -16,16 +16,18 @@ public sealed class TapLocationConverter : IEventArgsConverter
 
 public sealed class AnnotationViewModel : ViewModelBase
 {
-    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon }
+    private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon, Ellipse }
 
     public PolylineSketch Sketch { get; } = new();
     public CircleSketch Circle { get; } = new();
+    public EllipseSketch Ellipse { get; } = new();
     public GraphicsOverlay Overlay { get; } = new() { Id = "Annotations" };
     public DelegateCommand AddPointCommand { get; }
     public DelegateCommand AddTextCommand { get; }
     public DelegateCommand AddPolylineCommand { get; }
     public DelegateCommand DrawFreehandCommand { get; }
     public DelegateCommand DrawCircleCommand { get; }
+    public DelegateCommand DrawEllipseCommand { get; }
     public DelegateCommand DrawPolygonCommand { get; }
     public DelegateCommand FinishSketchCommand { get; }
     public DelegateCommand ConfirmCommand { get; }
@@ -40,6 +42,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         AddPolylineCommand = new DelegateCommand(() => Mode = Tool.Polyline);
         DrawFreehandCommand = new DelegateCommand(() => Mode = Tool.Freehand);
         DrawCircleCommand = new DelegateCommand(() => Mode = Tool.Circle);
+        DrawEllipseCommand = new DelegateCommand(() => Mode = Tool.Ellipse);
         DrawPolygonCommand = new DelegateCommand(() => Mode = Tool.Polygon);
         FinishSketchCommand = new DelegateCommand(() =>
         {
@@ -69,6 +72,7 @@ public sealed class AnnotationViewModel : ViewModelBase
             RaisePropertyChanged(nameof(IsPlacing));
             RaisePropertyChanged(nameof(IsDrawing));
             RaisePropertyChanged(nameof(IsFreehand));
+            RaisePropertyChanged(nameof(UsesDrag));
             RaisePropertyChanged(nameof(IsDrawingCircle));
             RaisePropertyChanged(nameof(Instruction));
             ConfirmCommand.RaiseCanExecuteChanged();
@@ -79,9 +83,11 @@ public sealed class AnnotationViewModel : ViewModelBase
     public bool IsDrawing => Mode is Tool.Polyline or Tool.Polygon;
     public bool IsFreehand => Mode == Tool.Freehand;
     public bool IsDrawingCircle => Mode == Tool.Circle;
-    public bool IsPlacing => IsDrawing || IsFreehand || IsDrawingCircle || Mode is Tool.Point or Tool.Text;
+    public bool UsesDrag => IsFreehand || Mode == Tool.Ellipse;
+    public bool IsPlacing => IsDrawing || UsesDrag || IsDrawingCircle || Mode is Tool.Point or Tool.Text;
     public string Instruction => Mode switch
     {
+        Tool.Ellipse => "Drag from one corner to the opposite corner. Release to finish the ellipse. Esc to discard.",
         Tool.Circle when Circle.HasCenter => "Move the mouse to set the radius. Left-click to finish or press Esc to cancel.",
         Tool.Circle => "Left-click the center of the circle. Press Esc to cancel.",
         Tool.Polyline => "Left-click to add vertices. Right-click to finish. Esc to discard.",
@@ -146,8 +152,32 @@ public sealed class AnnotationViewModel : ViewModelBase
         UndoCommand.RaiseCanExecuteChanged();
     }
 
+    public void BeginDrag(MapPoint point)
+    {
+        if (Mode == Tool.Ellipse) Ellipse.Start(point);
+        else if (IsFreehand) Sketch.AddVertex(point, freehand: true);
+    }
+
+    public void UpdateDrag(MapPoint? point, bool final)
+    {
+        if (IsFreehand)
+        {
+            if (point != null) Sketch.AddVertex(point, freehand: true);
+            if (final) FinishStroke();
+            return;
+        }
+
+        if (Mode != Tool.Ellipse) return;
+        var polygon = Ellipse.Update(point);
+        if (!final) return;
+        if (polygon != null)
+            Overlay.Graphics.Add(new Graphic(polygon, StoreSymbols.Create(polygon, null)));
+        Reset();
+    }
+
     private void Reset()
     {
+        Ellipse.Clear();
         Circle.Clear();
         Sketch.Clear();
         Mode = Tool.Browse;

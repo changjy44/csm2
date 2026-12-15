@@ -82,6 +82,8 @@
                                 Height="32" Width="116" Margin="0,0,8,0" />
                             <dx:SimpleButton Content="Draw circle" Command="{Binding Annotations.DrawCircleCommand}"
                                 Height="32" Width="98" Margin="0,0,8,0" />
+                            <dx:SimpleButton Content="Draw ellipse" Command="{Binding Annotations.DrawEllipseCommand}"
+                                Height="32" Width="106" Margin="0,0,8,0" />
                             <dx:SimpleButton Content="Draw polygon" Command="{Binding Annotations.DrawPolygonCommand}"
                                 Height="32" Width="112" Margin="0,0,8,0" />
                             <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
@@ -116,7 +118,7 @@
                 <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
                     <mvvm:Interaction.Behaviors>
                         <local:PolylineInputBehavior Annotations="{Binding Annotations}"
-                            IsFreehand="{Binding Annotations.IsFreehand}" />
+                            UsesDrag="{Binding Annotations.UsesDrag}" />
                         <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.PlaceCommand}"
                             EventArgsConverter="{StaticResource TapLocation}" PassEventArgsToCommand="True" />
                     </mvvm:Interaction.Behaviors>

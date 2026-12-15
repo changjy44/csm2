@@ -12,17 +12,17 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
     private Point lastSample;
 
     // Escape can end the mode while the left button is still held.
-    public static readonly DependencyProperty IsFreehandProperty = DependencyProperty.Register(
-        nameof(IsFreehand), typeof(bool), typeof(PolylineInputBehavior),
+    public static readonly DependencyProperty UsesDragProperty = DependencyProperty.Register(
+        nameof(UsesDrag), typeof(bool), typeof(PolylineInputBehavior),
         new PropertyMetadata(false, (sender, args) =>
         {
-            if (!(bool)args.NewValue) ((PolylineInputBehavior)sender).ReleaseStroke();
+            if (!(bool)args.NewValue) ((PolylineInputBehavior)sender).ReleaseDrag();
         }));
 
-    public bool IsFreehand
+    public bool UsesDrag
     {
-        get => (bool)GetValue(IsFreehandProperty);
-        set => SetValue(IsFreehandProperty, value);
+        get => (bool)GetValue(UsesDragProperty);
+        set => SetValue(UsesDragProperty, value);
     }
 
     public static readonly DependencyProperty AnnotationsProperty = DependencyProperty.Register(
@@ -46,7 +46,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
 
     protected override void OnDetaching()
     {
-        ReleaseStroke();
+        ReleaseDrag();
         AssociatedObject.PreviewMouseDown -= OnMouseDown;
         AssociatedObject.PreviewMouseUp -= OnMouseUp;
         AssociatedObject.LostMouseCapture -= OnLostCapture;
@@ -64,7 +64,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
             if (location != null) circle.PlaceCirclePoint(location);
             return;
         }
-        if (IsFreehand && Annotations is { } freehand)
+        if (UsesDrag && Annotations is { } drag)
         {
             e.Handled = true;
             if (e.ChangedButton != MouseButton.Left || tracking) return;
@@ -72,7 +72,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
             var start = AssociatedObject.ScreenToLocation(lastSample);
             if (start == null || !AssociatedObject.CaptureMouse()) return;
             tracking = true;
-            freehand.Sketch.AddVertex(start, freehand: true);
+            drag.BeginDrag(start);
             return;
         }
         if (Annotations is not { IsDrawing: true } model) return;
@@ -109,11 +109,11 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
     private void Sample(Point position, bool final = false)
     {
         // Limit redundant samples while retaining the exact release position.
-        if (!final && (position - lastSample).LengthSquared < 4) return;
+        if (!final && Annotations?.IsFreehand == true && (position - lastSample).LengthSquared < 4) return;
         var point = AssociatedObject.ScreenToLocation(position);
-        if (point == null) return;
+
         lastSample = position;
-        Annotations?.Sketch.AddVertex(point, freehand: true);
+        Annotations?.UpdateDrag(point, final);
     }
 
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
@@ -121,11 +121,11 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
         if (!tracking || e.ChangedButton != MouseButton.Left) return;
         e.Handled = true;
         Sample(e.GetPosition(AssociatedObject), final: true);
-        Annotations?.FinishStroke();
-        ReleaseStroke();
+
+        ReleaseDrag();
     }
 
-    private void ReleaseStroke()
+    private void ReleaseDrag()
     {
         if (!tracking) return;
         tracking = false;
@@ -137,6 +137,7 @@ public sealed class PolylineInputBehavior : Behavior<MapView>
         if (!tracking || AssociatedObject.IsMouseCaptured) return;
         tracking = false;
         Annotations?.Sketch.Clear();
+        Annotations?.Ellipse.Clear();
     }
 
     private void OnMouseLeave(object sender, MouseEventArgs e)

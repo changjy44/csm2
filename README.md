@@ -57,3 +57,7 @@ Select **Draw circle**, then left-click the center. Move the pointer to preview 
 Select **Draw polygon** and left-click to add corners. The first click starts a dashed line to the pointer. After the second click, a translucent preview includes the pointer and closes back to the first vertex. Solid edges connect fixed vertices.
 
 Right-click to close the polygon using only left-clicked vertices. A polygon needs at least three corners enclosing an area. **Esc** discards the current sketch. **Undo** removes the last completed annotation. Polygons remain in memory for the current session.
+
+## Drawing ellipses
+
+Select **Draw ellipse**. Hold the left mouse button and drag from one corner of the bounding rectangle to the opposite corner. The ellipse follows the pointer. Release to finish, or press **Esc** during the drag to cancel. A drag with no width or height creates no graphic. Use **Undo** to remove a completed ellipse. Ellipses remain on the map for the current session.
