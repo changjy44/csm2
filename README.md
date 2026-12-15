@@ -6,7 +6,7 @@ Open SingaporeMap.sln in Visual Studio with the .NET desktop development workloa
 dotnet run --project SingaporeMap
 ```
 
-The x64 WPF app uses Esri.ArcGISRuntime.WPF 200.8.2 and DevExpress WPF Core and MVVM 25.1.3. Restore requires access to those packages through NuGet sources or the local package cache.
+The x64 WPF app uses Esri.ArcGISRuntime.WPF 200.8.3 and DevExpress WPF Core and MVVM 26.1.7. Restore requires access to those packages through NuGet sources or the local package cache.
 
 Keep Singapore.mmpk beside the solution. The build copies it next to the executable when newer. Map packages are excluded from Git. The original package stays unchanged.
 

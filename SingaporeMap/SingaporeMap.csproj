@@ -8,9 +8,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Esri.ArcGISRuntime.WPF" Version="200.8.2" />
-    <PackageReference Include="DevExpress.Wpf.Core" Version="25.1.3" />
-    <PackageReference Include="DevExpress.Mvvm" Version="25.1.3" />
+    <PackageReference Include="Esri.ArcGISRuntime.WPF" Version="200.8.3" />
+    <PackageReference Include="DevExpress.Wpf.Core" Version="26.1.7" />
+    <PackageReference Include="DevExpress.Mvvm" Version="26.1.7" />
     <Content Include="..\Singapore.mmpk" Link="Singapore.mmpk" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\store.json" Link="store.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
