@@ -93,6 +93,8 @@ public sealed class GraphicSelection
         original = Selected?.Geometry;
         if (Selected?.Symbol is MarkerSymbol marker)
             originalAngle = marker.Angle;
+        else if (Selected?.Symbol is MultilayerPointSymbol point)
+            originalAngle = -point.Angle;
         else if (CurrentFrame is { } frame)
         {
             originalAngle = frame.Degrees;
@@ -106,6 +108,8 @@ public sealed class GraphicSelection
         var angle = (start + clockwiseDegrees) % 360;
         if (Selected.Symbol is MarkerSymbol marker)
             marker.Angle = angle;
+        else if (Selected.Symbol is MultilayerPointSymbol point)
+            point.Angle = -angle;
         else if (rotationCenter != null)
         {
             // GeometryEngine uses positive counterclockwise angles.
@@ -120,7 +124,12 @@ public sealed class GraphicSelection
         if (Selected?.Geometry is not { } geometry || Selected.Symbol is TextSymbol) return;
         original = geometry;
         anchor = InReference(location, geometry.SpatialReference);
-        originalSize = (Selected.Symbol as SimpleMarkerSymbol)?.Size;
+        originalSize = Selected.Symbol switch
+        {
+            SimpleMarkerSymbol marker => marker.Size,
+            MultilayerPointSymbol point => point.Size,
+            _ => null
+        };
         resizeFrame = CurrentFrame;
         if (resizeFrame != null) anchor = resizeFrame.ToLocal(anchor);
     }
@@ -164,12 +173,18 @@ public sealed class GraphicSelection
 
     public void ResizeMarker(double sizeDelta, Func<double, MapPoint?> shiftedCenter)
     {
-        if (Selected?.Symbol is not SimpleMarkerSymbol marker || originalSize is not double size ||
+        if (Selected == null || originalSize is not double size ||
             original is not MapPoint point) return;
         var newSize = Math.Max(4, size + sizeDelta);
         if (shiftedCenter((newSize - size) / 2) is not { } center) return;
-        marker.Size = newSize;
+        SetMarkerSize(newSize);
         Selected.Geometry = InReference(center, point.SpatialReference);
+    }
+
+    private void SetMarkerSize(double size)
+    {
+        if (Selected?.Symbol is SimpleMarkerSymbol marker) marker.Size = size;
+        else if (Selected?.Symbol is MultilayerPointSymbol point) point.Size = size;
     }
 
     public void End(bool cancel = false)
@@ -179,8 +194,7 @@ public sealed class GraphicSelection
         groupDrag.Clear();
         if (cancel && originalAngle != null) Rotate(0);
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
-        if (cancel && originalSize is double size && Selected?.Symbol is SimpleMarkerSymbol marker)
-            marker.Size = size;
+        if (cancel && originalSize is double size) SetMarkerSize(size);
         rotationCenter = null;
         originalAngle = null;
         resizeFrame = null;
