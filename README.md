@@ -85,10 +85,16 @@ In **Select** mode, drag from empty map space in any direction. Release to selec
 
 Box selections have no resize handles, even for one graphic. Click empty space to deselect, then click a graphic directly for its usual resize handles. **Esc** clears all highlights and exits selection mode. During a drag, it also restores the group to its positions before that drag.
 
+## Rotating graphics
+
+In **Select** mode, click a graphic directly. Drag the round handle above its dotted box clockwise or anticlockwise around the center. The box and its handles turn with the graphic. Release to keep the new orientation for this session, or press **Esc** during the drag to cancel and exit Select mode.
+
+The handle stays attached to the same edge when you select the graphic again. Resize handles follow the rotated axes. Box selections remain move-only.
+
 ## Resizing graphics
 
 In **Select** mode, click a graphic to display its dotted bounding box. Drag a side handle to change width or height, or a corner to change both independently. The opposite edge or corner stays fixed. A horizontal or vertical line can be pulled into a diagonal.
 
-Point markers have four corner handles. The drag follows the diagonal and preserves the marker proportions. Text has a dotted box without handles and can still be moved.
+Point markers have four corner resize handles. The drag follows the diagonal and preserves the marker proportions. Text can be moved and rotated but has no resize handles.
 
 Release to keep the change for this session. Press **Esc** during a resize to restore the original size and exit selection mode. **Undo** removes the most recently drawn annotation and does not reverse a resize.

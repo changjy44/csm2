@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
@@ -16,6 +17,33 @@ public sealed class GraphicSelection
     private Geometry? original;
     private MapPoint? anchor;
     private double? originalSize;
+    private double? originalAngle;
+    private MapPoint? rotationCenter;
+    private ShapeFrame? resizeFrame;
+
+    // A transformed geometry's extent alone cannot tell us which edge was on top.
+    private sealed class Orientation { public double Degrees; }
+    private readonly ConditionalWeakTable<Graphic, Orientation> orientations = new();
+
+    internal sealed record ShapeFrame(Multipart Local, MapPoint Pivot, double Degrees)
+    {
+        public Geometry ToMap(Geometry geometry) =>
+            Degrees == 0 ? geometry : GeometryEngine.Rotate(geometry, -Degrees, Pivot);
+        public MapPoint ToLocal(MapPoint point) =>
+            Degrees == 0 ? point : (MapPoint)GeometryEngine.Rotate(point, Degrees, Pivot);
+    }
+
+    internal ShapeFrame? CurrentFrame
+    {
+        get
+        {
+            if (Selected?.Geometry is not Multipart shape) return null;
+            var degrees = orientations.GetOrCreateValue(Selected).Degrees;
+            var pivot = shape.Extent.GetCenter();
+            var local = degrees == 0 ? shape : (Multipart)GeometryEngine.Rotate(shape, degrees, pivot);
+            return new ShapeFrame(local, pivot, degrees);
+        }
+    }
 
     public void SelectArea(IEnumerable<Graphic> graphics)
     {
@@ -60,20 +88,50 @@ public sealed class GraphicSelection
         Selected.Geometry = GeometryEngine.Move(original, current.X - anchor.X, current.Y - anchor.Y);
     }
 
+    public void BeginRotation()
+    {
+        original = Selected?.Geometry;
+        if (Selected?.Symbol is MarkerSymbol marker)
+            originalAngle = marker.Angle;
+        else if (CurrentFrame is { } frame)
+        {
+            originalAngle = frame.Degrees;
+            rotationCenter = (MapPoint)frame.ToMap(frame.Local.Extent.GetCenter());
+        }
+    }
+
+    public void Rotate(double clockwiseDegrees)
+    {
+        if (Selected == null || original == null || originalAngle is not double start) return;
+        var angle = (start + clockwiseDegrees) % 360;
+        if (Selected.Symbol is MarkerSymbol marker)
+            marker.Angle = angle;
+        else if (rotationCenter != null)
+        {
+            // GeometryEngine uses positive counterclockwise angles.
+            Selected.Geometry = clockwiseDegrees == 0 ? original :
+                GeometryEngine.Rotate(original, -clockwiseDegrees, rotationCenter);
+            orientations.GetOrCreateValue(Selected).Degrees = angle;
+        }
+    }
+
     public void BeginResize(MapPoint location)
     {
         if (Selected?.Geometry is not { } geometry || Selected.Symbol is TextSymbol) return;
         original = geometry;
         anchor = InReference(location, geometry.SpatialReference);
         originalSize = (Selected.Symbol as SimpleMarkerSymbol)?.Size;
+        resizeFrame = CurrentFrame;
+        if (resizeFrame != null) anchor = resizeFrame.ToLocal(anchor);
     }
 
     // The handle signs are in map coordinates (positive x right, positive y up).
     public void ResizeShape(MapPoint location, int x, int y)
     {
-        if (Selected == null || original is not Multipart shape || anchor == null) return;
+        if (Selected == null || resizeFrame == null || anchor == null) return;
+        var shape = resizeFrame.Local;
         var bounds = shape.Extent;
-        var current = InReference(location, shape.SpatialReference);
+        var current = resizeFrame.ToLocal(InReference(location, shape.SpatialReference));
         var fixedPoint = new MapPoint(x > 0 ? bounds.XMin : bounds.XMax,
             y > 0 ? bounds.YMin : bounds.YMax, shape.SpatialReference);
         // A side handle leaves the other axis untouched. Avoid collapsing a ring to a line.
@@ -81,24 +139,27 @@ public sealed class GraphicSelection
         var dy = current.Y - anchor.Y;
         var width = Math.Max(bounds.Width * 0.001, bounds.Width + x * dx);
         var height = Math.Max(bounds.Height * 0.001, bounds.Height + y * dy);
-        if (bounds.Width > 0 && bounds.Height > 0)
+        var length = Math.Max(bounds.Width, bounds.Height);
+        // Ignore rounding residuals when undoing the rotation of a straight line.
+        var tolerance = length * 1e-9;
+        if (bounds.Width > tolerance && bounds.Height > tolerance)
         {
-            Selected.Geometry = GeometryEngine.Scale(shape, width / bounds.Width, height / bounds.Height, fixedPoint);
+            var scaled = GeometryEngine.Scale(shape, width / bounds.Width, height / bounds.Height, fixedPoint);
+            Selected.Geometry = resizeFrame.ToMap(scaled);
             return;
         }
 
         // Scaling a zero span cannot open it up. Map the original line onto the
         // new diagonal, pivoting around the endpoint opposite the dragged handle.
-        var length = Math.Max(bounds.Width, bounds.Height);
         if (length == 0) return;
-        var horizontal = bounds.Height == 0;
+        var horizontal = bounds.Height <= tolerance;
         var along = horizontal ? width : height;
         var across = horizontal ? (y == 0 ? 0 : dy) : (x == 0 ? 0 : dx);
         var direction = (horizontal ? x : y) > 0 ? 1 : -1;
         var angle = Math.Atan2(across * direction, along) * 180 / Math.PI;
         var scale = Math.Sqrt(along * along + across * across) / length;
         var stretched = GeometryEngine.Scale(shape, scale, scale, fixedPoint);
-        Selected.Geometry = GeometryEngine.Rotate(stretched, horizontal ? angle : -angle, fixedPoint);
+        Selected.Geometry = resizeFrame.ToMap(GeometryEngine.Rotate(stretched, horizontal ? angle : -angle, fixedPoint));
     }
 
     public void ResizeMarker(double sizeDelta, Func<double, MapPoint?> shiftedCenter)
@@ -116,9 +177,13 @@ public sealed class GraphicSelection
         if (cancel)
             foreach (var (graphic, shape, _) in groupDrag) graphic.Geometry = shape;
         groupDrag.Clear();
+        if (cancel && originalAngle != null) Rotate(0);
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
         if (cancel && originalSize is double size && Selected?.Symbol is SimpleMarkerSymbol marker)
             marker.Size = size;
+        rotationCenter = null;
+        originalAngle = null;
+        resizeFrame = null;
         originalSize = null;
         original = null;
         anchor = null;

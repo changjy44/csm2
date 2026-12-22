@@ -12,11 +12,7 @@ using Esri.ArcGISRuntime.UI.Controls;
 namespace SingaporeMap;
 
 // Handle coordinates are relative to the center, in screen directions.
-internal readonly record struct ResizeHandle(int X, int Y)
-{
-    public Cursor Cursor => X == 0 ? Cursors.SizeNS : Y == 0 ? Cursors.SizeWE :
-        X == Y ? Cursors.SizeNWSE : Cursors.SizeNESW;
-}
+internal readonly record struct ResizeHandle(int X, int Y);
 
 internal sealed class SelectionFrame : Adorner
 {
@@ -34,6 +30,26 @@ internal sealed class SelectionFrame : Adorner
     private Vector right, down;
     private int count;
     private bool visible;
+    private bool canRotate;
+    private Point RotationHandle => Center - down - down / down.Length * 28;
+    public bool HitsRotation(Point point) =>
+        visible && canRotate && (point - RotationHandle).LengthSquared <= 100;
+
+    public Vector HandleDirection(ResizeHandle handle) =>
+        right / right.Length * handle.X + down / down.Length * handle.Y;
+
+    public Cursor? CursorAt(Point point)
+    {
+        if (HitsRotation(point)) return Cursors.Hand;
+        if (Hit(point) is not { } handle) return null;
+        var direction = HandleDirection(handle);
+        var sector = (int)Math.Round(Math.Atan2(direction.Y, direction.X) * 4 / Math.PI);
+        return ((sector + 4) % 4) switch
+        {
+            0 => Cursors.SizeWE, 1 => Cursors.SizeNWSE,
+            2 => Cursors.SizeNS, _ => Cursors.SizeNESW
+        };
+    }
     public Point Center { get; private set; }
 
     public SelectionFrame(MapView view) : base(view)
@@ -46,10 +62,11 @@ internal sealed class SelectionFrame : Adorner
     public void Refresh(GraphicSelection? selection, Rect? box = null)
     {
         marquee = box;
+        canRotate = selection?.Selected != null && box == null;
         InvalidateVisual();
         if (selection == null || box != null || selection.Group.Count == 0)
         {
-            MeasureGraphic(selection?.Selected, true);
+            MeasureGraphic(selection?.Selected, true, selection?.CurrentFrame);
             return;
         }
 
@@ -72,7 +89,7 @@ internal sealed class SelectionFrame : Adorner
         return new Rect(Center - offset, Center + offset);
     }
 
-    private void MeasureGraphic(Graphic? graphic, bool padded)
+    private void MeasureGraphic(Graphic? graphic, bool padded, GraphicSelection.ShapeFrame? frame = null)
     {
         visible = false;
         count = 0;
@@ -93,16 +110,21 @@ internal sealed class SelectionFrame : Adorner
             else if (graphic.Symbol is SimpleMarkerSymbol marker)
             {
                 var half = marker.Size / 2 + (padded ? 6 : 0);
-                right = new Vector(half, 0);
-                down = new Vector(0, half);
+                var angle = !padded && marker.Style == SimpleMarkerSymbolStyle.Circle ? 0 : marker.Angle * Math.PI / 180;
+                right = new Vector(Math.Cos(angle), Math.Sin(angle)) * half;
+                down = new Vector(-Math.Sin(angle), Math.Cos(angle)) * half;
                 count = 4;
             }
             else return;
         }
         else
         {
-            if (geometry.Extent is not { } box) return;
-            Point Screen(double x, double y) => view.LocationToScreen(new MapPoint(x, y, box.SpatialReference));
+            if ((frame?.Local.Extent ?? geometry.Extent) is not { } box) return;
+            Point Screen(double x, double y)
+            {
+                var point = new MapPoint(x, y, box.SpatialReference);
+                return view.LocationToScreen(frame == null ? point : (MapPoint)frame.ToMap(point));
+            }
             var topLeft = Screen(box.XMin, box.YMax);
             var bottomRight = Screen(box.XMax, box.YMin);
             Center = topLeft + (bottomRight - topLeft) / 2;
@@ -111,8 +133,8 @@ internal sealed class SelectionFrame : Adorner
             var vertical = Screen(box.XMin, box.YMin) - topLeft;
             var width = horizontal.Length;
             var height = vertical.Length;
-            if (width == 0) horizontal = new Vector(vertical.Y, -vertical.X);
-            if (height == 0) vertical = new Vector(-horizontal.Y, horizontal.X);
+            if (width < 1e-6) horizontal = new Vector(vertical.Y, -vertical.X);
+            if (height < 1e-6) vertical = new Vector(-horizontal.Y, horizontal.X);
             horizontal.Normalize();
             vertical.Normalize();
             right = horizontal * (padded ? Math.Max(13, width / 2 + 5) : width / 2);
@@ -141,6 +163,17 @@ internal sealed class SelectionFrame : Adorner
             return;
         }
         if (!visible) return;
+        if (canRotate)
+        {
+            var knob = RotationHandle;
+            dc.DrawLine(Contrast, Center - down, knob);
+            dc.DrawLine(Outline, Center - down, knob);
+            dc.DrawEllipse(Brushes.White, Outline, knob, 9, 9);
+            var arrow = new FormattedText("\u21BB", CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI Symbol"), 15,
+                Brushes.MidnightBlue, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            dc.DrawText(arrow, knob - new Vector(arrow.Width / 2, arrow.Height / 2));
+        }
         for (int i = 0; i < 4; i++)
         {
             var a = Position(Handles[i]);

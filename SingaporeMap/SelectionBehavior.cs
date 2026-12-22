@@ -28,12 +28,18 @@ public sealed class SelectionBehavior : Behavior<MapView>
     {
         public Point Current;
         public Point Start => start;
-        public Point MarkerCenter;
+        public Point Center;
+        public Vector Diagonal;
+        public bool Rotating;
         public ResizeHandle? Handle;
         public bool Dragging;
         public bool Ready;
         public bool Released;
         public bool BoxSelecting;
+
+        // Screen Y increases downwards, so positive angles turn clockwise.
+        public double? Rotation => (Current - Center).LengthSquared < 9 ? null :
+            Vector.AngleBetween(Start - Center, Current - Center);
 
         public void Update(Point position)
         {
@@ -108,10 +114,20 @@ public sealed class SelectionBehavior : Behavior<MapView>
         gesture.Update(position);
         try
         {
+            if (frame?.HitsRotation(position) == true)
+            {
+                gesture.Center = frame.Center;
+                gesture.Rotating = true;
+                selection.BeginRotation();
+                gesture.Ready = true;
+                view.Cursor = Cursors.Hand;
+                return;
+            }
             if (frame?.Hit(position) is { } handle)
             {
                 gesture.Handle = handle;
-                gesture.MarkerCenter = frame.Center;
+                gesture.Center = frame.Center;
+                gesture.Diagonal = frame.HandleDirection(handle);
                 selection.BeginResize(origin);
                 gesture.Ready = true;
                 return;
@@ -137,7 +153,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
     {
         if (Selection == null) return;
         if (active == null && frame != null)
-            AssociatedObject.Cursor = frame.Hit(e.GetPosition(AssociatedObject))?.Cursor;
+            AssociatedObject.Cursor = frame.CursorAt(e.GetPosition(AssociatedObject));
         if (active is not { Released: false } gesture) return;
         e.Handled = true;
         gesture.Update(e.GetPosition(AssociatedObject));
@@ -157,7 +173,11 @@ public sealed class SelectionBehavior : Behavior<MapView>
     private void Apply(Gesture gesture)
     {
         if (!gesture.Ready || Selection is not { } selection) return;
-        if (gesture.BoxSelecting && gesture.Dragging)
+        if (gesture.Rotating)
+        {
+            if (gesture.Rotation is double angle) selection.Rotate(angle);
+        }
+        else if (gesture.BoxSelecting && gesture.Dragging)
         {
             if (gesture.Released)
             {
@@ -179,16 +199,17 @@ public sealed class SelectionBehavior : Behavior<MapView>
             else if (selection.Selected?.Symbol is SimpleMarkerSymbol)
             {
                 // Project onto the selected diagonal, keeping the opposite corner fixed.
-                var diagonal = new Vector(handle.X, handle.Y);
+                var diagonal = gesture.Diagonal;
                 var delta = Vector.Multiply(gesture.Current - gesture.Start, diagonal) / 2;
                 selection.ResizeMarker(delta, shift =>
-                    AssociatedObject.ScreenToLocation(gesture.MarkerCenter + diagonal * shift));
+                    AssociatedObject.ScreenToLocation(gesture.Center + diagonal * shift));
             }
             else selection.ResizeShape(point, handle.X, -handle.Y);
         }
         RefreshFrame();
         if (!gesture.Released) return;
         selection.End();
+        if (gesture.Rotating) AssociatedObject.ClearValue(FrameworkElement.CursorProperty);
         active = null;
     }
 
