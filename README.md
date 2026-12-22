@@ -39,9 +39,11 @@ MainWindow is XAML only. DevExpress EventToCommand connects Loaded and Closed to
 
 StoreReader retains GraphicStyles on each intermediate geometry. StoreSymbols uses BasicStyles for colors, line widths, marker sizes, text and rotation. The converter interprets ColorCode as OLE_COLOR (low byte red, next green, next blue) and treats sizes and widths as typographic points, converted to Runtime DIPs at 96/72. A point with nonblank BasicStyles.Text gets a single centered TextSymbol. Unstyled records retain the previous defaults.
 
-The supplied Style fields are null. SymbolStyles.Name and Category select the named presets. Hollow uses a transparent interior, Arrow at End uses the native end marker, and Square 2 uses a solid square. IDs, categories, names and Objectype are retained as graphic attributes when supplied.
+At startup the app loads `Styles.stylx` alongside the map and store. A null or absent `SymbolStyles.Name` keeps the basic styling above. Otherwise the app looks up the trimmed name case-insensitively and uses a compatible symbol. A missing or incompatible name uses **Triangle 1** for points, **Line with 1 Marker** for lines, **Extent Hollow** for polygons or **Title (Serif)** for text. Each graphic has its own editable symbol.
 
-The export omits the Engine symbol library definitions. Country 1 uses Times New Roman with a white halo for contrast. 10% Crosshatch uses two diagonal hatch layers spaced 12 DIPs apart, each with 0.6 DIP strokes. Unknown presets use basic styling. Black source strokes may be hard to see on the Dark map.
+Runtime 200.8.3 exposes the mobile style's point, line and polygon symbols through SymbolStyle. For labels the app reads CIM text definitions through Windows SQLite in read-only mode. It keeps the store text and centered placement and maps font family, size, bold, italic, fill and halo to TextSymbol. Advanced effects such as callouts are not reproduced.
+
+The supplied `Styles.stylx` has a damaged SQLite header and binary data. Only for that exact file hash, the app opens `SingaporeMap/Styles.recovered.stylx`, a partial reconstruction containing 666 readable symbol records including the four defaults. Replace the root `Styles.stylx` with a clean binary export and rebuild to use it directly.
 
 ## Adding points and labels
 

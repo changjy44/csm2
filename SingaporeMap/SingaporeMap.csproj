@@ -13,5 +13,7 @@
     <PackageReference Include="DevExpress.Mvvm" Version="26.1.7" />
     <Content Include="..\Singapore.mmpk" Link="Singapore.mmpk" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\store.json" Link="store.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Styles.stylx" Link="Styles.stylx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Styles.recovered.stylx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

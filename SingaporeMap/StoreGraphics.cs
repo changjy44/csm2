@@ -2,6 +2,7 @@ using System;
 
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
@@ -10,17 +11,18 @@ namespace SingaporeMap.Store;
 
 public static class StoreGraphics
 {
-    public static GraphicsOverlay CreateOverlay(StoreGeometry[] items)
+    public static async Task<GraphicsOverlay> CreateOverlayAsync(StoreGeometry[] items, string stylePath)
     {
+        var catalog = await StoreStyleCatalog.OpenAsync(stylePath);
         var overlay = new GraphicsOverlay { Id = "Store" };
         for (int i = 0; i < items.Length; i++)
         {
             var geometry = Convert(items[i]);
             var styles = items[i].Styles;
-            var symbol = StoreSymbols.Create(geometry, styles);
+            var symbol = await catalog.CreateAsync(geometry, styles);
             var graphic = new Graphic(geometry, symbol)
             {
-                ZIndex = symbol switch { TextSymbol => 4, SimpleMarkerSymbol => 3, SimpleLineSymbol => 2, _ => 1 }
+                ZIndex = geometry switch { MapPoint when symbol is TextSymbol => 4, MapPoint => 3, Polyline => 2, _ => 1 }
             };
             graphic.Attributes["StoreIndex"] = i;
             if (styles?.SymbolStyles is { } source)
