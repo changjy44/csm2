@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
@@ -7,13 +8,37 @@ namespace SingaporeMap;
 
 public sealed class GraphicSelection
 {
+    // A box selection is move-only even when just one graphic was enclosed.
+    private readonly List<Graphic> group = new();
+    private readonly List<(Graphic Graphic, Geometry Original, MapPoint Anchor)> groupDrag = new();
+    public IReadOnlyList<Graphic> Group => group;
     public Graphic? Selected { get; private set; }
     private Geometry? original;
     private MapPoint? anchor;
     private double? originalSize;
 
+    public void SelectArea(IEnumerable<Graphic> graphics)
+    {
+        Clear();
+        foreach (var graphic in graphics)
+        {
+            graphic.IsSelected = true;
+            group.Add(graphic);
+        }
+    }
+
     public void Begin(Graphic? hit, MapPoint location)
     {
+        if (hit != null && group.Contains(hit))
+        {
+            End();
+            foreach (var graphic in group)
+            {
+                if (graphic.Geometry is { } shape)
+                    groupDrag.Add((graphic, shape, InReference(location, shape.SpatialReference)));
+            }
+            return;
+        }
         Clear();
         if (hit?.Geometry is not { } geometry) return;
         anchor = InReference(location, geometry.SpatialReference);
@@ -24,6 +49,11 @@ public sealed class GraphicSelection
 
     public void Move(MapPoint location)
     {
+        foreach (var (graphic, shape, start) in groupDrag)
+        {
+            var target = InReference(location, shape.SpatialReference);
+            graphic.Geometry = GeometryEngine.Move(shape, target.X - start.X, target.Y - start.Y);
+        }
         if (Selected == null || original == null || anchor == null) return;
         var current = InReference(location, original.SpatialReference);
         // Translate from the original grab point on each frame to avoid accumulated drift.
@@ -83,6 +113,9 @@ public sealed class GraphicSelection
 
     public void End(bool cancel = false)
     {
+        if (cancel)
+            foreach (var (graphic, shape, _) in groupDrag) graphic.Geometry = shape;
+        groupDrag.Clear();
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
         if (cancel && originalSize is double size && Selected?.Symbol is SimpleMarkerSymbol marker)
             marker.Size = size;
@@ -94,6 +127,8 @@ public sealed class GraphicSelection
     public void Clear()
     {
         End(cancel: true);
+        foreach (var graphic in group) graphic.IsSelected = false;
+        group.Clear();
         if (Selected != null) Selected.IsSelected = false;
         Selected = null;
     }

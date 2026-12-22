@@ -1,0 +1,17 @@
+c6a15c1a70e55fe23fa8d66ac8e4ae1402b01b43f6d56e1808df396ce6793a0e  devexpress.data.26.1.7.nupkg
+9058e2e27f95ec3f48b532244ad4f7eebe6f23ea78000029227ce790ec4e3135  devexpress.data.desktop.26.1.7.nupkg
+0ce7f853f183ab009c4e9e37bbe1232b425bd0dcaca8ceb3f591bf99fc5e0aee  devexpress.drawing.26.1.7.nupkg
+d4629949b947ee64b6ae6a64a8007bf1475166a664f8ec3f38087ab2ed1bc020  devexpress.mvvm.26.1.7.nupkg
+ec0caaa4d121ed6e8678475895613ee00f03da8cf0de2d418d4cf7f2fcad0710  devexpress.pdf.core.26.1.7.nupkg
+fae9939c0dddaf8cd33e4730c464d098328f488c5d504ca1fd2d0bcc2a3de369  devexpress.pdf.drawing.26.1.7.nupkg
+f10d6f6cd22d752323189c72f9c8a7a0befbce9fec0733f3f7e8b4002f6314fd  devexpress.printing.core.26.1.7.nupkg
+42cf6f8508ae51698e30e434bfe852e5a8e2611130bf41f15401439fcf8c5662  devexpress.wpf.core.26.1.7.nupkg
+e92b145a8f2e58959b16b15c2eccc837e779ccb0b6c7a84ed92419058af6c742  devexpress.wpf.themes.office2019colorful.26.1.7.nupkg
+8f3336bc6f9a74c277d0671c0e9e70b1c54e5a0a20534f1928be53fb1e2bad63  esri.arcgisruntime.200.8.3.nupkg
+0ab41df1cd82e96922f816288a7e0e6e9ca28c265819ea4276521e6ec3bd3dd5  esri.arcgisruntime.runtimes.win.200.8.3.nupkg
+2b36a7862207bda1d78d86229f1a71c3495c5b8d2af4cde6401f67d1adaf9a5b  esri.arcgisruntime.wpf.200.8.3.nupkg
+b850c78c7949fc5a928c13251196d2197e3a33f8a3aca12829370011a46a6a88  microsoft.extensions.objectpool.8.0.10.nupkg
+a40057b09a13efede843b5189839e73e04d013d5c6420f45b6009abc8ddba220  microsoft.windows.sdk.net.ref.10.0.19041.87.nupkg
+ba672b53a085148b5ec28e72d8962c04533996ee39af47fd26487fde0f71b6da  system.data.oledb.8.0.1.nupkg
+1b1b2f819d323d19e60cd79fcc627e91b90c7578444207c75ba1c89ba6b9de76  system.servicemodel.http.8.1.2.nupkg
+264dd59b30fdea06449448c965aa4cfe8bc907c94af618beba0957c20ff953a4  system.servicemodel.primitives.8.1.2.nupkg

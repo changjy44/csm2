@@ -33,6 +33,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         public bool Dragging;
         public bool Ready;
         public bool Released;
+        public bool BoxSelecting;
 
         public void Update(Point position)
         {
@@ -58,14 +59,16 @@ public sealed class SelectionBehavior : Behavior<MapView>
 
     private void RefreshFrame()
     {
-        if (frame == null && Selection?.Selected != null)
+        if (frame == null && Selection != null)
         {
             layer = AdornerLayer.GetAdornerLayer(AssociatedObject);
             if (layer == null) return;
             frame = new SelectionFrame(AssociatedObject);
             layer.Add(frame);
         }
-        frame?.Refresh(Selection?.Selected);
+        Rect? box = active is { BoxSelecting: true, Dragging: true, Released: false } drag
+            ? new Rect(drag.Start, drag.Current) : null;
+        frame?.Refresh(Selection, box);
     }
 
     private void ViewChanged(object? sender, EventArgs e) => RefreshFrame();
@@ -113,9 +116,12 @@ public sealed class SelectionBehavior : Behavior<MapView>
                 gesture.Ready = true;
                 return;
             }
-            var hits = await view.IdentifyGraphicsOverlaysAsync(position, 6, false, 1);
+            var hits = await view.IdentifyGraphicsOverlaysAsync(position, 6, false);
             if (active != gesture) return;
-            selection.Begin(hits.SelectMany(result => result.Graphics).FirstOrDefault(), origin);
+            var candidates = hits.SelectMany(result => result.Graphics).ToList();
+            var hit = candidates.FirstOrDefault(g => selection.Group.Contains(g)) ?? candidates.FirstOrDefault();
+            gesture.BoxSelecting = hit == null;
+            selection.Begin(hit, origin);
             gesture.Ready = true;
             Apply(gesture);
         }
@@ -151,7 +157,23 @@ public sealed class SelectionBehavior : Behavior<MapView>
     private void Apply(Gesture gesture)
     {
         if (!gesture.Ready || Selection is not { } selection) return;
-        if (gesture.Dragging && AssociatedObject.ScreenToLocation(gesture.Current) is { } point)
+        if (gesture.BoxSelecting && gesture.Dragging)
+        {
+            if (gesture.Released)
+            {
+                RefreshFrame();
+                if (frame != null && AssociatedObject.GraphicsOverlays is { } overlays)
+                {
+                    var box = new Rect(gesture.Start, gesture.Current);
+                    var enclosed = overlays
+                        .Where(o => o.IsVisible && o.Id is "Store" or "Annotations")
+                        .SelectMany(o => o.Graphics)
+                        .Where(g => g.IsVisible && box.Contains(frame.ScreenBounds(g)));
+                    selection.SelectArea(enclosed);
+                }
+            }
+        }
+        else if (gesture.Dragging && AssociatedObject.ScreenToLocation(gesture.Current) is { } point)
         {
             if (gesture.Handle is not { } handle) selection.Move(point);
             else if (selection.Selected?.Symbol is SimpleMarkerSymbol)
@@ -180,7 +202,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         if (active == null) return;
         active = null;
         Selection?.End(cancel: true);
-        frame?.Refresh(Selection?.Selected);
+        frame?.Refresh(Selection);
         if (AssociatedObject.IsMouseCaptured) AssociatedObject.ReleaseMouseCapture();
     }
 }

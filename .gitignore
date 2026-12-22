@@ -6,3 +6,4 @@ obj/
 *.mmpk
 /Singapore.mmpk
 /store.json
+/offline-nuget/*.nupkg

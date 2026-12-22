@@ -6,7 +6,18 @@ Open SingaporeMap.sln in Visual Studio with the .NET desktop development workloa
 dotnet run --project SingaporeMap
 ```
 
-The x64 WPF app uses Esri.ArcGISRuntime.WPF 200.8.3 and DevExpress WPF Core and MVVM 26.1.7. Restore requires access to those packages through NuGet sources or the local package cache.
+The x64 WPF app uses Esri.ArcGISRuntime.WPF 200.8.3 and DevExpress WPF Core and MVVM 26.1.7.
+
+### Offline restore
+
+The local `offline-nuget` folder contains the 17 NuGet archives for this build. From the solution directory on a Windows machine with .NET 10 desktop development support, run
+
+```powershell
+dotnet restore SingaporeMap.sln --configfile offline-nuget/NuGet.Config -p:NuGetAudit=false
+dotnet run --project SingaporeMap --no-restore
+```
+
+The offline configuration applies only when explicitly selected. It leaves your normal NuGet sources unchanged. The package archives are excluded from Git. When transferring the project offline, copy the entire `offline-nuget` folder along with `Singapore.mmpk` and `store.json`. A different SDK may request different targeting packs.
 
 Keep Singapore.mmpk beside the solution. The build copies it next to the executable when newer. Map packages are excluded from Git. The original package stays unchanged.
 
@@ -67,6 +78,12 @@ Select **Draw ellipse**. Hold the left mouse button and drag from one corner of 
 Choose **Select** and click an imported graphic or a drawing to highlight it. Drag from the graphic to move it and release to keep its new position. Click empty map space to clear the highlight. **Esc** or **Done** exits selection mode. Escape during a drag restores the position from before the drag.
 
 Moves last for the session and leave store.json unchanged. **Undo** still removes the most recent drawing. It does not reverse moves.
+
+### Selecting multiple graphics
+
+In **Select** mode, drag from empty map space in any direction. Release to select the graphics fully enclosed by the rectangle. A dotted box surrounds the selection. Drag any highlighted graphic to move the group together.
+
+Box selections have no resize handles, even for one graphic. Click empty space to deselect, then click a graphic directly for its usual resize handles. **Esc** clears all highlights and exits selection mode. During a drag, it also restores the group to its positions before that drag.
 
 ## Resizing graphics
 

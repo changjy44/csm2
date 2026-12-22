@@ -28,6 +28,8 @@ internal sealed class SelectionFrame : Adorner
     private static readonly Pen Border = new(Brushes.MidnightBlue, 1.8) { DashStyle = DashStyles.Dot };
     private static readonly Pen Contrast = new(Brushes.White, 2.5);
     private static readonly Pen Outline = new(Brushes.MidnightBlue, 1.5);
+    private static readonly Brush MarqueeFill = new SolidColorBrush(Color.FromArgb(42, 0, 145, 210));
+    private Rect? marquee;
     private readonly MapView view;
     private Vector right, down;
     private int count;
@@ -41,11 +43,39 @@ internal sealed class SelectionFrame : Adorner
         ClipToBounds = true;
     }
 
-    public void Refresh(Graphic? graphic)
+    public void Refresh(GraphicSelection? selection, Rect? box = null)
+    {
+        marquee = box;
+        InvalidateVisual();
+        if (selection == null || box != null || selection.Group.Count == 0)
+        {
+            MeasureGraphic(selection?.Selected, true);
+            return;
+        }
+
+        var bounds = Rect.Empty;
+        foreach (var member in selection.Group) bounds.Union(ScreenBounds(member));
+        count = 0;
+        visible = !bounds.IsEmpty;
+        if (!visible) return;
+        Center = bounds.TopLeft + (bounds.BottomRight - bounds.TopLeft) / 2;
+        right = new Vector(bounds.Width / 2 + 5, 0);
+        down = new Vector(0, bounds.Height / 2 + 5);
+    }
+
+    // Use symbol dimensions for labels and markers. Their geometry alone is a point.
+    public Rect ScreenBounds(Graphic graphic)
+    {
+        MeasureGraphic(graphic, false);
+        if (!visible) return Rect.Empty;
+        var offset = new Vector(Math.Abs(right.X) + Math.Abs(down.X), Math.Abs(right.Y) + Math.Abs(down.Y));
+        return new Rect(Center - offset, Center + offset);
+    }
+
+    private void MeasureGraphic(Graphic? graphic, bool padded)
     {
         visible = false;
         count = 0;
-        InvalidateVisual();
         if (graphic?.Geometry is not { IsEmpty: false } geometry || view.SpatialReference == null) return;
         if (geometry is MapPoint point)
         {
@@ -57,12 +87,12 @@ internal sealed class SelectionFrame : Adorner
                     FlowDirection.LeftToRight, font, text.Size, Brushes.Black,
                     VisualTreeHelper.GetDpi(this).PixelsPerDip);
                 var angle = text.Angle * Math.PI / 180;
-                right = new Vector(Math.Cos(angle), Math.Sin(angle)) * (layout.Width / 2 + text.HaloWidth + 4);
-                down = new Vector(-Math.Sin(angle), Math.Cos(angle)) * (layout.Height / 2 + text.HaloWidth + 3);
+                right = new Vector(Math.Cos(angle), Math.Sin(angle)) * (layout.Width / 2 + text.HaloWidth + (padded ? 4 : 0));
+                down = new Vector(-Math.Sin(angle), Math.Cos(angle)) * (layout.Height / 2 + text.HaloWidth + (padded ? 3 : 0));
             }
             else if (graphic.Symbol is SimpleMarkerSymbol marker)
             {
-                var half = marker.Size / 2 + 6;
+                var half = marker.Size / 2 + (padded ? 6 : 0);
                 right = new Vector(half, 0);
                 down = new Vector(0, half);
                 count = 4;
@@ -85,8 +115,8 @@ internal sealed class SelectionFrame : Adorner
             if (height == 0) vertical = new Vector(-horizontal.Y, horizontal.X);
             horizontal.Normalize();
             vertical.Normalize();
-            right = horizontal * Math.Max(13, width / 2 + 5);
-            down = vertical * Math.Max(13, height / 2 + 5);
+            right = horizontal * (padded ? Math.Max(13, width / 2 + 5) : width / 2);
+            down = vertical * (padded ? Math.Max(13, height / 2 + 5) : height / 2);
             count = 8;
         }
         visible = double.IsFinite(Center.X + Center.Y + right.Length + down.Length);
@@ -104,6 +134,12 @@ internal sealed class SelectionFrame : Adorner
 
     protected override void OnRender(DrawingContext dc)
     {
+        if (marquee is { } box)
+        {
+            dc.DrawRectangle(MarqueeFill, Contrast, box);
+            dc.DrawRectangle(null, Border, box);
+            return;
+        }
         if (!visible) return;
         for (int i = 0; i < 4; i++)
         {
