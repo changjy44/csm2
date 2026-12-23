@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Esri.ArcGISRuntime.Geometry;
@@ -12,18 +13,22 @@ namespace SingaporeMap.Store;
 
 public static class StoreWriter
 {
-    public static StoreGeometry Capture(Graphic graphic, GraphicStyles? source = null)
+    internal static StoreGeometry CaptureGeometry(Geometry geometry)
     {
-        var geometry = graphic.Geometry ?? throw new InvalidDataException("Missing graphic geometry.");
         var wkid = geometry.SpatialReference?.Wkid ?? 0;
         if (wkid == 0) throw new InvalidDataException("Cannot save a graphic without a spatial reference ID.");
-        StoreGeometry item = geometry switch
+        return geometry switch
         {
             MapPoint point => new StorePoint(wkid, Position(point)),
             Polyline line => new StorePolyline(wkid, Parts(line)),
             Polygon polygon => new StorePolygon(wkid, Parts(polygon)),
             _ => throw new InvalidDataException($"Unsupported geometry: {geometry.GeometryType}.")
         };
+    }
+
+    public static StoreGeometry Capture(Graphic graphic, GraphicStyles? source = null)
+    {
+        var item = CaptureGeometry(graphic.Geometry ?? throw new InvalidDataException("Missing graphic geometry."));
         var symbol = graphic.Symbol ?? throw new InvalidDataException("Missing graphic symbol.");
         var preset = GraphicStyleViewModel.PresetFor(graphic);
         var metadata = source?.SymbolStyles;
@@ -64,7 +69,11 @@ public static class StoreWriter
     private static Coordinate Position(MapPoint point) => new(point.X, point.Y);
 
     private static StoreSegment[][] Parts(Multipart shape) =>
-        shape.Parts.Select(part => part.Select(CaptureSegment).ToArray()).ToArray();
+        shape.Parts.Select(part =>
+        {
+            var segments = part.Select(CaptureSegment).ToArray();
+            return shape is Polygon ? StorePolygon.TrimClosingLines(segments) : segments;
+        }).ToArray();
 
     private static StoreSegment CaptureSegment(Segment segment)
     {
@@ -81,16 +90,22 @@ public static class StoreWriter
         };
     }
 
-    public static async Task WriteAsync(string path, StoreGeometry[] items)
+    public static Task WriteAsync(string path, StoreGeometry[] items) =>
+        WriteFileAsync(path, new StoreReader.StoreFile(items.Select(item =>
+            new StoreReader.Element(item, item.Styles)).ToArray()));
+
+    internal static async Task WriteFileAsync(string path, StoreReader.StoreFile file)
     {
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            var file = new StoreReader.StoreFile(items.Select(item =>
-                new StoreReader.Element(item, item.Styles)).ToArray());
             await using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 65536, useAsync: true))
-                await JsonSerializer.SerializeAsync(stream, file, new JsonSerializerOptions { WriteIndented = true })
+                await JsonSerializer.SerializeAsync(stream, file, new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                })
                     .ConfigureAwait(false);
             // Only replace the previous snapshot once the entire file is closed.
             File.Move(temp, path, overwrite: true);

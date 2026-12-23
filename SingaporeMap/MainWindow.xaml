@@ -186,9 +186,12 @@
                 </Style>
             </DockPanel.Style>
             <DockPanel DockPanel.Dock="Top" Height="60" Background="#132E3C">
+                <dx:SimpleButton DockPanel.Dock="Right" Content="Publish" Command="{Binding PublishCommand}"
+                    ToolTip="Replace store.json with the last saved local.json. Save edits first."
+                    Width="80" Height="32" Margin="8,0,16,0" VerticalAlignment="Center" />
                 <dx:SimpleButton DockPanel.Dock="Right" Content="Save" Command="{Binding SaveCommand}"
                     ToolTip="Save completed graphics to local.json (Ctrl+S)" Width="72" Height="32"
-                    Margin="10,0,16,0" VerticalAlignment="Center" />
+                    Margin="10,0,0,0" VerticalAlignment="Center" />
                 <Grid>
                 <DockPanel Background="#132E3C">
                     <DockPanel.Style>

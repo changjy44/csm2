@@ -34,7 +34,19 @@ public sealed record FillStyle(int? ColorCode, double? Size, JsonElement? Style,
 public sealed record SymbolStyles(int ID, string? Category, string? Name);
 public sealed record StorePoint(int Wkid, Coordinate Position) : StoreGeometry(Wkid);
 public sealed record StorePolyline(int Wkid, StoreSegment[][] Paths) : StoreGeometry(Wkid);
-public sealed record StorePolygon(int Wkid, StoreSegment[][] Rings) : StoreGeometry(Wkid);
+public sealed record StorePolygon(int Wkid, StoreSegment[][] Rings) : StoreGeometry(Wkid)
+{
+    // Runtime can append an implicit edge to a ring which is already closed.
+    // Older snapshots may have accumulated one zero-length line per save.
+    internal static StoreSegment[] TrimClosingLines(StoreSegment[] ring)
+    {
+        int count = ring.Length;
+        while (count > 1 && ring[count - 1] is Straight last &&
+               last.From == last.To && last.To == ring[0].From)
+            count--;
+        return count == ring.Length ? ring : ring[..count];
+    }
+}
 
 public readonly record struct Coordinate(double X, double Y);
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "Type")]
@@ -51,7 +63,9 @@ public sealed record Arc(Coordinate From, Coordinate To, Coordinate Center, doub
 public static class StoreReader
 {
     internal sealed record StoreFile(Element[] DataElements);
-    internal sealed record Element(StoreGeometry? Geometry, GraphicStyles? GraphicStyles,
+    internal sealed record Element(
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StoreGeometry? Geometry,
+        GraphicStyles? GraphicStyles,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? XmlSerialData = null);
     private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
@@ -89,19 +103,25 @@ public static class StoreReader
     public static async Task<StoreGeometry[]> ReadAsync(string path) =>
         Read(await File.ReadAllTextAsync(path).ConfigureAwait(false), path);
 
-    private static StoreGeometry[] Read(string json, string path)
+    internal static Element[] ReadElements(string json, string path)
     {
         StoreFile? file;
         try { file = JsonSerializer.Deserialize<StoreFile>(json); }
         catch (JsonException ex) { throw new InvalidDataException($"Cannot read {path}: {ex.Message}", ex); }
         if (file?.DataElements is null) throw new InvalidDataException($"Missing DataElements in {path}.");
 
-        return file.DataElements.Select((element, index) =>
+        return file.DataElements;
+    }
+
+    private static StoreGeometry[] Read(string json, string path) =>
+        ReadElements(json, path).Select((element, index) =>
         {
             try
             {
                 var geometry = element.Geometry ?? Parse(XElement.Parse(element.XmlSerialData
                     ?? throw new InvalidDataException("Missing geometry.")));
+                if (element.Geometry is StorePolygon polygon)
+                    geometry = polygon with { Rings = polygon.Rings.Select(StorePolygon.TrimClosingLines).ToArray() };
                 var snapshot = element.Geometry != null ||
                     Path.GetFileName(path).Equals("local.json", StringComparison.OrdinalIgnoreCase);
                 return geometry with { Styles = element.GraphicStyles is { } styles
@@ -112,7 +132,6 @@ public static class StoreReader
                 throw new InvalidDataException($"{path} DataElements[{index}]: {ex.Message}", ex);
             }
         }).ToArray();
-    }
 
     private static XElement Required(this XElement parent, string name) =>
         parent.Element(name) ?? throw new InvalidDataException($"Missing {name} in {parent.Name}.");
@@ -120,7 +139,7 @@ public static class StoreReader
     private static Coordinate Position(XElement point) =>
         new((double)point.Required("X"), (double)point.Required("Y"));
 
-    private static StoreGeometry Parse(XElement root)
+    internal static StoreGeometry Parse(XElement root)
     {
         var reference = root.Required("SpatialReference");
         int wkid = (int)(reference.Element("LatestWKID") ?? reference.Required("WKID"));

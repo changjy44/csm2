@@ -39,6 +39,12 @@ The snapshot includes edited store graphics and completed drawings. Unfinished s
 
 Startup uses `local.json` if it contains graphics. A missing file, blank file or empty `DataElements` collection loads `store.json`. If a snapshot is malformed, the app reports the error so you can keep the file for recovery. To reopen the original store, rename the local file and restart the app.
 
+### Publish
+
+Click **Save** to include your latest edits, then **Publish** to replace `store.json` with the contents of `local.json`. Publish reads the last saved file and leaves it in place. The app continues to load that file first on startup. A missing, empty or unreadable snapshot leaves the store unchanged.
+
+Published entries contain `GraphicStyles` and an `XmlSerialData` string. For matching geometry at the same position in the existing store, Publish preserves the original XML exactly, including numeric precision and spatial reference metadata. New or changed shapes use ArcGIS 10.8 geometry XML with point arrays for straight parts and segment arrays for curves.
+
 ## Store overlay
 
 Keep store.json beside SingaporeMap.sln. The project copies it to the output directory on build. On startup, StoreReader deserializes DataElements and parses each XmlSerialData value into a typed record retained in MapViewModel.Items. The reader covers the supplied 2D ArcGIS 10.8 PointN, PolylineN and PolygonN data with numeric spatial reference IDs, point arrays and segment arrays. An invalid XML entry stops loading and reports its zero-based index.

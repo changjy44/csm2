@@ -16,17 +16,20 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     private GraphicsOverlay? storeOverlay;
     private readonly string storeDirectory = StoreReader.ResolveDirectory(AppContext.BaseDirectory);
     private int saveVersion;
+    private bool writing;
     private bool disposed;
 
     public MapViewModel()
     {
         OpenCommand = new AsyncCommand(OpenAsync);
-        SaveCommand = new AsyncCommand(SaveAsync, () => !disposed && storeOverlay != null);
+        SaveCommand = new AsyncCommand(SaveAsync, CanWrite);
+        PublishCommand = new AsyncCommand(PublishAsync, CanWrite);
         CloseCommand = new DelegateCommand(Dispose);
     }
 
     public AsyncCommand OpenCommand { get; }
     public AsyncCommand SaveCommand { get; }
+    public AsyncCommand PublishCommand { get; }
     public string? SaveStatus
     {
         get => GetValue<string?>();
@@ -78,29 +81,51 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
         private set => SetValue(value);
     }
 
-    private async Task SaveAsync()
+    private bool CanWrite() => !disposed && storeOverlay != null && !writing;
+
+    private void SetWriting(bool value)
     {
-        if (disposed || storeOverlay == null) return;
+        writing = value;
+        SaveCommand.RaiseCanExecuteChanged();
+        PublishCommand.RaiseCanExecuteChanged();
+    }
+
+    private Task PublishAsync() => WriteAsync("Publishing…", "publish", async () =>
+    {
+        var count = await Task.Run(() => StorePublisher.PublishAsync(storeDirectory));
+        return $"Published {count} graphics to store.json";
+    });
+
+    private Task SaveAsync() => WriteAsync("Saving…", "save local.json", async () =>
+    {
+        // Snapshot only committed graphics on the UI thread. Exclude sketch overlays.
+        var snapshot = storeOverlay!.Graphics.Concat(Annotations.Overlay.Graphics).Select(graphic =>
+        {
+            var source = graphic.Attributes.TryGetValue("StoreIndex", out var index) && index is int i
+                ? Items[i].Styles : null;
+            return StoreWriter.Capture(graphic, source);
+        }).ToArray();
+        var path = Path.Combine(storeDirectory, "local.json");
+        await Task.Run(() => StoreWriter.WriteAsync(path, snapshot));
+        return $"Saved {snapshot.Length} graphics to local.json";
+    });
+
+    private async Task WriteAsync(string progress, string action, Func<Task<string>> write)
+    {
+        if (!CanWrite()) return;
+        SetWriting(true);
         var version = ++saveVersion;
-        SaveStatus = "Saving…";
+        SaveStatus = progress;
         try
         {
-            // Snapshot only committed graphics on the UI thread. Exclude sketch overlays.
-            var snapshot = storeOverlay.Graphics.Concat(Annotations.Overlay.Graphics).Select(graphic =>
-            {
-                var source = graphic.Attributes.TryGetValue("StoreIndex", out var index) && index is int i
-                    ? Items[i].Styles : null;
-                return StoreWriter.Capture(graphic, source);
-            }).ToArray();
-            var path = Path.Combine(storeDirectory, "local.json");
-            await Task.Run(() => StoreWriter.WriteAsync(path, snapshot));
-            SaveStatus = $"Saved {snapshot.Length} graphics to local.json";
+            SaveStatus = await write();
             _ = ClearSaveStatusAsync(version);
         }
         catch (Exception ex)
         {
-            SaveStatus = $"Could not save local.json. {ex.Message}";
+            SaveStatus = $"Could not {action}. {ex.Message}";
         }
+        finally { SetWriting(false); }
     }
 
     private async Task ClearSaveStatusAsync(int version)
@@ -175,7 +200,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             SelectedMap = maps.FirstOrDefault(m =>
                 m.Item?.Title?.Contains("Day", StringComparison.OrdinalIgnoreCase) == true) ?? maps[0];
             storeOverlay = overlay;
-            SaveCommand.RaiseCanExecuteChanged();
+            SetWriting(false);
         }
         catch (Exception ex)
         {
