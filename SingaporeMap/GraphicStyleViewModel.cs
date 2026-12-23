@@ -28,6 +28,7 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
         }
     }
     public abstract string Title { get; }
+    public virtual string SizeLabel => "Size (pt)";
     internal abstract double SizeInDips { get; set; }
     protected abstract Color SymbolColor { get; set; }
 

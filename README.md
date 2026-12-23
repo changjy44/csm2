@@ -93,7 +93,11 @@ In **Select** mode, click an imported or newly added label to open **Text style*
 
 Browse **Presets** below the text field. Each tile shows an “Aa” preview, the style name and its category from `MobileStyles.stylx`. Click a tile to apply the preset's font, size, color and halo while keeping the label's wording, location and rotation. You can then edit the size and color independently. Previews and labels use the same Runtime text styling, which omits advanced effects such as callouts and shield artwork.
 
-Edits appear on the map immediately and last for this session. Clearing the field keeps the last nonblank label visible until you enter a replacement. Lines, polygons and box selections have no style panel.
+Edits appear on the map immediately and last for this session. Clearing the field keeps the last nonblank label visible until you enter a replacement.
+
+### Editing line styles
+
+In **Select** mode, click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately for the session and preserve the line's geometry and markers. Polygons and box selections have no style panel.
 
 ### Selecting multiple graphics
 

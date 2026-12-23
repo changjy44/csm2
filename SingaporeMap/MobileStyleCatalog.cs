@@ -63,6 +63,8 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         var symbol = await entry.GetSymbolAsync();
         if (symbol is MultilayerPointSymbol point && styles.BasicStyles?.BasicFillStyles?.Size is double size && size > 0)
             point.Size = size * StoreSymbols.DipsPerPoint;
+        if (symbol is MultilayerPolylineSymbol line && styles.BasicStyles?.BasicLineStyles?.Width is double width && width > 0)
+            line.Width = width * StoreSymbols.DipsPerPoint;
         var pointPreset = geometry is MapPoint
             ? PointRows.SelectMany(row => row).First(p => p.Key == entry.Key) : null;
         return (symbol, pointPreset);

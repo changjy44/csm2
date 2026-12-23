@@ -201,12 +201,13 @@ public sealed class GraphicSelection : BindableBase
         // Docking the editor changes the map viewport. Wait until the drag is
         // finished so every pointer location uses the same screen coordinates.
         if (StyleEditor?.Graphic == Selected) return;
-        StyleEditor = Selected?.Geometry is MapPoint ? Selected.Symbol switch
+        StyleEditor = (Selected?.Geometry, Selected?.Symbol) switch
         {
-            TextSymbol text => new TextStyleViewModel(Selected, text),
-            SimpleMarkerSymbol or MultilayerPointSymbol => new PointStyleViewModel(Selected),
+            (MapPoint, TextSymbol text) => new TextStyleViewModel(Selected, text),
+            (MapPoint, SimpleMarkerSymbol or MultilayerPointSymbol) => new PointStyleViewModel(Selected),
+            (Polyline, LineSymbol or MultilayerPolylineSymbol) => new LineStyleViewModel(Selected),
             _ => null
-        } : null;
+        };
     }
 
     public void Clear()

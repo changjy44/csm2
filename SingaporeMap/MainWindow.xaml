@@ -253,11 +253,11 @@
                 <DockPanel TextElement.Foreground="#132E3C">
                     <StackPanel DockPanel.Dock="Top" Margin="4,0,8,6">
                         <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
-                        <TextBlock Text="Size (pt)" Margin="0,22,0,6" />
+                        <TextBlock Text="{Binding SizeLabel}" Margin="0,22,0,6" />
                         <dxe:SpinEdit Value="{Binding Size, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             Height="34" AllowNullInput="False" IsFloatValue="True" MinValue="0.01" Increment="1"
                             MaskType="Numeric" Mask="F2" MaskUseAsDisplayFormat="True"
-                            AutomationProperties.Name="Size in points" />
+                            AutomationProperties.Name="{Binding SizeLabel}" />
                         <DockPanel Margin="0,20,0,8">
                             <dxe:PopupColorEdit DockPanel.Dock="Right" Width="78" Height="30"
                                 Color="{Binding Swatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -270,6 +270,9 @@
                     </StackPanel>
                     <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Resources>
+                            <DataTemplate DataType="{x:Type local:LineStyleViewModel}">
+                                <Grid />
+                            </DataTemplate>
                             <DataTemplate DataType="{x:Type local:TextStyleViewModel}">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Top" Margin="4,6,8,12">

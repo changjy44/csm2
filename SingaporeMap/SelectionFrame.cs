@@ -152,8 +152,15 @@ internal sealed class SelectionFrame : Adorner
             if (height < 1e-6) vertical = new Vector(-horizontal.Y, horizontal.X);
             horizontal.Normalize();
             vertical.Normalize();
-            right = horizontal * (padded ? Math.Max(13, width / 2 + 5) : width / 2);
-            down = vertical * (padded ? Math.Max(13, height / 2 + 5) : height / 2);
+            var stroke = graphic.Symbol switch
+            {
+                LineSymbol line => line.Width,
+                MultilayerPolylineSymbol multi => multi.Width,
+                _ => 0
+            };
+            var margin = 5 + stroke / 2;
+            right = horizontal * (padded ? Math.Max(13, width / 2 + margin) : width / 2);
+            down = vertical * (padded ? Math.Max(13, height / 2 + margin) : height / 2);
             count = 8;
         }
         visible = double.IsFinite(Center.X + Center.Y + right.Length + down.Length);
