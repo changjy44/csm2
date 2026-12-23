@@ -13,15 +13,25 @@ namespace SingaporeMap;
 public sealed class MapViewModel : ViewModelBase, IDisposable
 {
     private MobileMapPackage? package;
+    private GraphicsOverlay? storeOverlay;
+    private readonly string storeDirectory = StoreReader.ResolveDirectory(AppContext.BaseDirectory);
+    private int saveVersion;
     private bool disposed;
 
     public MapViewModel()
     {
         OpenCommand = new AsyncCommand(OpenAsync);
+        SaveCommand = new AsyncCommand(SaveAsync, () => !disposed && storeOverlay != null);
         CloseCommand = new DelegateCommand(Dispose);
     }
 
     public AsyncCommand OpenCommand { get; }
+    public AsyncCommand SaveCommand { get; }
+    public string? SaveStatus
+    {
+        get => GetValue<string?>();
+        private set => SetValue(value);
+    }
     public DelegateCommand CloseCommand { get; }
     public AnnotationViewModel Annotations { get; } = new();
     public GraphicsOverlayCollection Overlays { get; } = new();
@@ -68,6 +78,37 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
         private set => SetValue(value);
     }
 
+    private async Task SaveAsync()
+    {
+        if (disposed || storeOverlay == null) return;
+        var version = ++saveVersion;
+        SaveStatus = "Saving…";
+        try
+        {
+            // Snapshot only committed graphics on the UI thread. Exclude sketch overlays.
+            var snapshot = storeOverlay.Graphics.Concat(Annotations.Overlay.Graphics).Select(graphic =>
+            {
+                var source = graphic.Attributes.TryGetValue("StoreIndex", out var index) && index is int i
+                    ? Items[i].Styles : null;
+                return StoreWriter.Capture(graphic, source);
+            }).ToArray();
+            var path = Path.Combine(storeDirectory, "local.json");
+            await Task.Run(() => StoreWriter.WriteAsync(path, snapshot));
+            SaveStatus = $"Saved {snapshot.Length} graphics to local.json";
+            _ = ClearSaveStatusAsync(version);
+        }
+        catch (Exception ex)
+        {
+            SaveStatus = $"Could not save local.json. {ex.Message}";
+        }
+    }
+
+    private async Task ClearSaveStatusAsync(int version)
+    {
+        await Task.Delay(3500);
+        if (!disposed && version == saveVersion) SaveStatus = null;
+    }
+
     private async Task OpenAsync()
     {
         if (disposed || package != null) return;
@@ -78,7 +119,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             if (!File.Exists(path))
                 throw new FileNotFoundException($"Map package missing at {path}");
 
-            var items = await StoreReader.ReadAsync(Path.Combine(AppContext.BaseDirectory, "store.json"));
+            var items = await StoreReader.ReadStartupAsync(storeDirectory);
             if (disposed) return;
             var catalog = await MobileStyleCatalog.OpenAsync(Path.Combine(AppContext.BaseDirectory, "MobileStyles.stylx"));
             if (disposed) return;
@@ -111,7 +152,10 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
 
             if (items.Length > 0)
             {
-                var bounds = GeometryEngine.CombineExtents(overlay.Graphics.Select(g => g.Geometry!));
+                // Store data can be geographic while drawings use the map projection.
+                var reference = maps[0].SpatialReference!;
+                var bounds = GeometryEngine.CombineExtents(overlay.Graphics.Select(g =>
+                    GeometryEngine.Project(g.Geometry!.Extent!, reference)));
                 var padded = new Envelope(bounds.GetCenter(), Math.Max(bounds.Width, 0.001) * 1.2,
                     Math.Max(bounds.Height, 0.001) * 1.2);
                 foreach (var map in maps)
@@ -130,10 +174,13 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             Maps = maps;
             SelectedMap = maps.FirstOrDefault(m =>
                 m.Item?.Title?.Contains("Day", StringComparison.OrdinalIgnoreCase) == true) ?? maps[0];
+            storeOverlay = overlay;
+            SaveCommand.RaiseCanExecuteChanged();
         }
         catch (Exception ex)
         {
             Overlays.Clear();
+            Annotations.Overlay.Graphics.Clear();
             package?.Close();
             package = null;
             Error = ex.Message;

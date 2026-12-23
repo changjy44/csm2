@@ -30,7 +30,13 @@ public sealed class GraphicSelection : BindableBase
 
     // A transformed geometry's extent alone cannot tell us which edge was on top.
     private sealed class Orientation { public double Degrees; }
-    private readonly ConditionalWeakTable<Graphic, Orientation> orientations = new();
+    private static readonly ConditionalWeakTable<Graphic, Orientation> orientations = new();
+
+    private static double RotationOf(Graphic graphic) =>
+        orientations.TryGetValue(graphic, out var orientation) ? orientation.Degrees : 0;
+
+    private static void RestoreRotation(Graphic graphic, double degrees) =>
+        orientations.GetOrCreateValue(graphic).Degrees = degrees;
 
     internal sealed record ShapeFrame(Multipart Local, MapPoint Pivot, double Degrees)
     {
@@ -45,7 +51,7 @@ public sealed class GraphicSelection : BindableBase
         get
         {
             if (Selected?.Geometry is not Multipart shape) return null;
-            var degrees = orientations.GetOrCreateValue(Selected).Degrees;
+            var degrees = RotationOf(Selected);
             var pivot = shape.Extent.GetCenter();
             var local = degrees == 0 ? shape : (Multipart)GeometryEngine.Rotate(shape, degrees, pivot);
             return new ShapeFrame(local, pivot, degrees);
@@ -122,7 +128,7 @@ public sealed class GraphicSelection : BindableBase
             // GeometryEngine uses positive counterclockwise angles.
             Selected.Geometry = clockwiseDegrees == 0 ? original :
                 GeometryEngine.Rotate(original, -clockwiseDegrees, rotationCenter);
-            orientations.GetOrCreateValue(Selected).Degrees = angle;
+            RestoreRotation(Selected, angle);
         }
     }
 

@@ -13,6 +13,8 @@
     <PackageReference Include="DevExpress.Mvvm" Version="26.1.7" />
     <Content Include="..\Singapore.mmpk" Link="Singapore.mmpk" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\store.json" Link="store.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\local.json" Link="local.json" Condition="Exists('..\local.json')"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\MobileStyles.stylx" Link="MobileStyles.stylx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

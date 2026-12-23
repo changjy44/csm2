@@ -8,9 +8,45 @@ namespace SingaporeMap.Store;
 internal static class StoreSymbols
 {
     // ArcObjects OLE_COLOR stores red in the low byte. The high byte contains flags.
-    private static Color Decode(int? code, Color fallback) => code is int c
-        ? Color.FromArgb(c & 255, (c >> 8) & 255, (c >> 16) & 255)
+    internal static int? Encode(Color color, int? original) => color.IsEmpty ? null :
+        ((original ?? 0x02000000) & unchecked((int)0xff000000)) |
+        color.R | (color.G << 8) | (color.B << 16);
+
+    private static Color Decode(int? code, Color fallback, byte? alpha = null) => code is int c
+        ? Color.FromArgb(alpha ?? 255, c & 255, (c >> 8) & 255, (c >> 16) & 255)
         : fallback;
+
+    public static void ApplyOverrides(Symbol symbol, BasicStyles basic)
+    {
+        var fill = basic.BasicFillStyles;
+        var line = basic.BasicLineStyles;
+        Color Recolor(Color current, int? code) =>
+            Decode(code, current, current.A == 0 ? null : current.A);
+        switch (symbol)
+        {
+            case TextSymbol text when fill != null:
+                text.Angle = -fill.Angle;
+                text.Color = Decode(fill.ColorCode, text.Color, fill.Alpha);
+                break;
+            case MultilayerPointSymbol point when fill != null:
+                point.Angle = fill.Angle;
+                var marker = Decode(fill.ColorCode, point.Color, fill.Alpha);
+                if (marker.A != 0 && marker.ToArgb() != point.Color.ToArgb()) point.Color = marker;
+                break;
+            case MultilayerPolylineSymbol polyline:
+                var stroke = Recolor(polyline.Color, line?.ColorCode);
+                if (stroke.ToArgb() != polyline.Color.ToArgb()) polyline.Color = stroke;
+                break;
+            case MultilayerPolygonSymbol polygon:
+                var outline = PolygonColors.OutlineColor(polygon);
+                var border = Recolor(outline, line?.ColorCode);
+                if (border.ToArgb() != outline.ToArgb()) PolygonColors.SetOutlineColor(polygon, border);
+                var current = PolygonColors.FillColor(polygon);
+                var color = Decode(fill?.ColorCode, current, fill?.Alpha);
+                if (color.A != 0 && color.ToArgb() != current.ToArgb()) PolygonColors.SetFillColor(polygon, color);
+                break;
+        }
+    }
 
     internal const double DipsPerPoint = 96.0 / 72;
     private static double Dips(double? points, double fallback) =>
@@ -56,7 +92,7 @@ internal static class StoreSymbols
         }
 
         var outline = Stroke(line, Color.Teal, 2.5);
-        var color = Decode(fill?.ColorCode, Color.FromArgb(85, 0, 184, 172));
+        var color = Decode(fill?.ColorCode, Color.FromArgb(85, 0, 184, 172), fill?.Alpha);
         var polygon = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, color, outline);
         if (line?.Width == 0) PolygonOutline.SetWidth(polygon, 0);
         return polygon;

@@ -32,7 +32,7 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
     public override string ColorLabel => "Outline color";
 
     private Symbol Symbol => Graphic.Symbol!;
-    private MultilayerPolygonSymbol Polygon => (MultilayerPolygonSymbol)Symbol;
+
 
     internal override double SizeInDips
     {
@@ -47,34 +47,11 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
 
     protected override Color SymbolColor
     {
-        get => Symbol is SimpleFillSymbol fill ? fill.Outline?.Color ?? Color.Empty :
-            Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>().LastOrDefault()?.Color ?? Color.Empty;
-        set
-        {
-            if (Symbol is SimpleFillSymbol fill)
-            {
-                fill.Outline ??= new SimpleLineSymbol(SimpleLineSymbolStyle.Null, value, 0);
-                fill.Outline.Color = value;
-            }
-            else if (!Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>().Any())
-                Polygon.SymbolLayers.Add(new SolidStrokeSymbolLayer(1, value) { IsEnabled = false });
-            else
-                foreach (var stroke in Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>())
-                    stroke.Color = value;
-        }
+        get => PolygonColors.OutlineColor(Symbol);
+        set => PolygonColors.SetOutlineColor(Symbol, value);
     }
 
-    private Color CurrentFill
-    {
-        get
-        {
-            if (Symbol is SimpleFillSymbol fill) return fill.Color;
-            var color = Polygon.Color;
-            // Mixed patterns may have no consensus color. Show their solid base.
-            return color.A != 0 ? color :
-                Polygon.SymbolLayers.OfType<SolidFillSymbolLayer>().FirstOrDefault()?.Color ?? color;
-        }
-    }
+    private Color CurrentFill => PolygonColors.FillColor(Symbol);
 
     public MediaColor FillSwatch
     {
@@ -89,17 +66,7 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
             if (value == FillSwatch) return;
             var original = CurrentFill;
             var color = Color.FromArgb(original.A == 0 ? 255 : original.A, value.R, value.G, value.B);
-            if (Symbol is SimpleFillSymbol fill)
-            {
-                if (fill.Style == SimpleFillSymbolStyle.Null) fill.Style = SimpleFillSymbolStyle.Solid;
-                fill.Color = color;
-            }
-            else if (Polygon.SymbolLayers.All(layer => layer is StrokeSymbolLayer))
-            {
-                // Runtime draws layer zero underneath the existing outline.
-                Polygon.SymbolLayers.Insert(0, new SolidFillSymbolLayer(color));
-            }
-            else Polygon.Color = color;
+            PolygonColors.SetFillColor(Symbol, color);
             RaisePropertyChanged(nameof(FillSwatch));
         }
     }

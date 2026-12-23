@@ -17,9 +17,12 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
     internal static void RememberPreset(Graphic graphic, SymbolPreset preset) =>
         presets.AddOrUpdate(graphic, preset);
 
+    internal static SymbolPreset? PresetFor(Graphic graphic) =>
+        presets.TryGetValue(graphic, out var preset) ? preset : null;
+
     public SymbolPreset? SelectedPreset
     {
-        get => presets.TryGetValue(Graphic, out var preset) ? preset : null;
+        get => PresetFor(Graphic);
         protected set
         {
             if (value == null || value == SelectedPreset) return;

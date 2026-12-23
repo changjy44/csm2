@@ -6,5 +6,6 @@ obj/
 *.mmpk
 /Singapore.mmpk
 /store.json
+/local.json
 /offline-nuget/*.nupkg
 *.stylx

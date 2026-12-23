@@ -2,27 +2,45 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 
 namespace SingaporeMap.Store;
 
 // These records describe the source geometry independently of the rendering SDK.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "Type")]
+[JsonDerivedType(typeof(StorePoint), "Point")]
+[JsonDerivedType(typeof(StorePolyline), "Polyline")]
+[JsonDerivedType(typeof(StorePolygon), "Polygon")]
 public abstract record StoreGeometry(int Wkid)
 {
+    [JsonIgnore]
     public GraphicStyles? Styles { get; init; }
 }
-public sealed record GraphicStyles(BasicStyles? BasicStyles, SymbolStyles? SymbolStyles);
+public sealed record GraphicStyles(BasicStyles? BasicStyles, SymbolStyles? SymbolStyles)
+{
+    [JsonIgnore]
+    internal bool IsSnapshot { get; init; }
+}
 public sealed record BasicStyles(LineStyle? BasicLineStyles, FillStyle? BasicFillStyles,
     string? Text, int? Objectype);
 public sealed record LineStyle(int? ColorCode, double? Width, JsonElement? Style);
-public sealed record FillStyle(int? ColorCode, double? Size, JsonElement? Style, double Angle);
+public sealed record FillStyle(int? ColorCode, double? Size, JsonElement? Style, double Angle)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte? Alpha { get; init; }
+}
 public sealed record SymbolStyles(int ID, string? Category, string? Name);
 public sealed record StorePoint(int Wkid, Coordinate Position) : StoreGeometry(Wkid);
 public sealed record StorePolyline(int Wkid, StoreSegment[][] Paths) : StoreGeometry(Wkid);
 public sealed record StorePolygon(int Wkid, StoreSegment[][] Rings) : StoreGeometry(Wkid);
 
 public readonly record struct Coordinate(double X, double Y);
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "Type")]
+[JsonDerivedType(typeof(Straight), "Straight")]
+[JsonDerivedType(typeof(Cubic), "Cubic")]
+[JsonDerivedType(typeof(Arc), "Arc")]
 public abstract record StoreSegment(Coordinate From, Coordinate To);
 public sealed record Straight(Coordinate From, Coordinate To) : StoreSegment(From, To);
 public sealed record Cubic(Coordinate From, Coordinate To, Coordinate Control1, Coordinate Control2)
@@ -32,25 +50,66 @@ public sealed record Arc(Coordinate From, Coordinate To, Coordinate Center, doub
 
 public static class StoreReader
 {
-    private sealed record StoreFile(Element[] DataElements);
-    private sealed record Element(string XmlSerialData, GraphicStyles? GraphicStyles);
+    internal sealed record StoreFile(Element[] DataElements);
+    internal sealed record Element(StoreGeometry? Geometry, GraphicStyles? GraphicStyles,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? XmlSerialData = null);
     private static readonly XNamespace Xsi = "http://www.w3.org/2001/XMLSchema-instance";
 
-    public static async Task<StoreGeometry[]> ReadAsync(string path)
+    // Debug and Release should share the solution's snapshot. A published or
+    // standalone copy uses the data files shipped alongside its executable.
+    internal static string ResolveDirectory(string appDirectory)
     {
-        await using var stream = File.OpenRead(path);
-        var file = await JsonSerializer.DeserializeAsync<StoreFile>(stream).ConfigureAwait(false);
-        if (file?.DataElements is null) throw new InvalidDataException("Missing DataElements in store.json.");
+        for (var folder = new DirectoryInfo(appDirectory); folder != null; folder = folder.Parent)
+        {
+            if (folder.Name.Equals("publish", StringComparison.OrdinalIgnoreCase)) break;
+            if (!folder.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) ||
+                folder.Parent is not { Parent: { } solution } project) continue;
+            if (File.Exists(Path.Combine(project.FullName, "SingaporeMap.csproj")) &&
+                File.Exists(Path.Combine(solution.FullName, "store.json")))
+                return solution.FullName;
+        }
+        return appDirectory;
+    }
+
+    public static async Task<StoreGeometry[]> ReadStartupAsync(string directory)
+    {
+        var path = Path.Combine(directory, "local.json");
+        if (File.Exists(path))
+        {
+            var json = await File.ReadAllTextAsync(path).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(json) && json.Trim() is not ("[]" or "{}" or "null"))
+            {
+                var local = Read(json, path);
+                if (local.Length > 0) return local;
+            }
+        }
+        return await ReadAsync(Path.Combine(directory, "store.json")).ConfigureAwait(false);
+    }
+
+    public static async Task<StoreGeometry[]> ReadAsync(string path) =>
+        Read(await File.ReadAllTextAsync(path).ConfigureAwait(false), path);
+
+    private static StoreGeometry[] Read(string json, string path)
+    {
+        StoreFile? file;
+        try { file = JsonSerializer.Deserialize<StoreFile>(json); }
+        catch (JsonException ex) { throw new InvalidDataException($"Cannot read {path}: {ex.Message}", ex); }
+        if (file?.DataElements is null) throw new InvalidDataException($"Missing DataElements in {path}.");
 
         return file.DataElements.Select((element, index) =>
         {
             try
             {
-                return Parse(XElement.Parse(element.XmlSerialData)) with { Styles = element.GraphicStyles };
+                var geometry = element.Geometry ?? Parse(XElement.Parse(element.XmlSerialData
+                    ?? throw new InvalidDataException("Missing geometry.")));
+                var snapshot = element.Geometry != null ||
+                    Path.GetFileName(path).Equals("local.json", StringComparison.OrdinalIgnoreCase);
+                return geometry with { Styles = element.GraphicStyles is { } styles
+                    ? styles with { IsSnapshot = snapshot } : null };
             }
             catch (Exception ex)
             {
-                throw new InvalidDataException($"store.json DataElements[{index}]: {ex.Message}", ex);
+                throw new InvalidDataException($"{path} DataElements[{index}]: {ex.Message}", ex);
             }
         }).ToArray();
     }

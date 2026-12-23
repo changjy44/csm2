@@ -49,7 +49,8 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         name = name.Trim();
         if (geometry is MapPoint && !string.IsNullOrWhiteSpace(styles.BasicStyles?.Text))
         {
-            var preset = textByName[name].FirstOrDefault() ?? textByName["Title (serif)"].FirstOrDefault();
+            var preset = textByName[name].OrderByDescending(p => styles.IsSnapshot && p.Category == styles.SymbolStyles.Category)
+                .FirstOrDefault() ?? textByName["Title (serif)"].FirstOrDefault();
             if (preset != null)
                 return (preset.CreateSymbol(styles.BasicStyles.Text, styles.BasicStyles.BasicFillStyles?.Size), preset);
             throw new InvalidDataException($"MobileStyles.stylx has no text style for '{name}' or 'Title (serif)'.");
@@ -63,7 +64,8 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
             Polygon => (PolygonClass, "Extent Hollow"),
             _ => throw new NotSupportedException($"Unsupported store geometry {geometry.GetType().Name}.")
         };
-        var entry = symbols[name].Concat(symbols[fallback]).FirstOrDefault(s => s.SymbolClass == symbolClass)
+        var entry = symbols[name].OrderByDescending(s => styles.IsSnapshot && s.Category == styles.SymbolStyles.Category)
+            .Concat(symbols[fallback]).FirstOrDefault(s => s.SymbolClass == symbolClass)
             ?? throw new InvalidDataException($"MobileStyles.stylx has no compatible symbol for '{name}' or '{fallback}'.");
         // Keep symbols independent so rotating or resizing one graphic cannot edit a peer.
         var symbol = await entry.GetSymbolAsync();

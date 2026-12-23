@@ -172,6 +172,7 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding Annotations.CancelCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
     </Window.InputBindings>
     <Grid>
         <DockPanel>
@@ -184,7 +185,11 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <Grid DockPanel.Dock="Top" Height="60">
+            <DockPanel DockPanel.Dock="Top" Height="60" Background="#132E3C">
+                <dx:SimpleButton DockPanel.Dock="Right" Content="Save" Command="{Binding SaveCommand}"
+                    ToolTip="Save completed graphics to local.json (Ctrl+S)" Width="72" Height="32"
+                    Margin="10,0,16,0" VerticalAlignment="Center" />
+                <Grid>
                 <DockPanel Background="#132E3C">
                     <DockPanel.Style>
                         <Style TargetType="DockPanel">
@@ -269,7 +274,8 @@
                         TextTrimming="CharacterEllipsis"
                         Margin="20,0,0,0" />
                 </DockPanel>
-            </Grid>
+                </Grid>
+            </DockPanel>
             <Border DockPanel.Dock="Left" Width="328" Background="White" BorderBrush="#D2DFE4"
                 BorderThickness="0,0,1,0" Padding="14,14,10,8"
                 DataContext="{Binding Annotations.Selection.StyleEditor, FallbackValue={x:Null}}">
@@ -356,6 +362,19 @@
                             EventArgsConverter="{StaticResource TapLocation}" PassEventArgsToCommand="True" />
                     </mvvm:Interaction.Behaviors>
                 </esri:MapView>
+                <Border Background="#F2132E3C" CornerRadius="5" Padding="14,9" Margin="18"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SaveStatus}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding SaveStatus}" Foreground="White" TextWrapping="Wrap" />
+                </Border>
                 <Border Background="White"
                     Padding="22" CornerRadius="6"
                     HorizontalAlignment="Center"

@@ -21,6 +21,8 @@ public static class StoreGraphics
             var geometry = Convert(items[i]);
             var styles = items[i].Styles;
             var (symbol, preset) = await catalog.CreateAsync(geometry, styles);
+            if (preset != null && styles is { IsSnapshot: true, BasicStyles: { } basic })
+                StoreSymbols.ApplyOverrides(symbol, basic);
             var graphic = new Graphic(geometry, symbol)
             {
                 ZIndex = geometry switch { MapPoint when symbol is TextSymbol => 4, MapPoint => 3, Polyline => 2, _ => 1 }
