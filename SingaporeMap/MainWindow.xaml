@@ -123,7 +123,7 @@
             </Grid>
             <Border DockPanel.Dock="Left" Width="328" Background="White" BorderBrush="#D2DFE4"
                 BorderThickness="0,0,1,0" Padding="14,14,10,8"
-                DataContext="{Binding Annotations.Selection.PointStyle, FallbackValue={x:Null}}">
+                DataContext="{Binding Annotations.Selection.StyleEditor, FallbackValue={x:Null}}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
@@ -135,87 +135,104 @@
                 </Border.Style>
                 <DockPanel TextElement.Foreground="#132E3C">
                     <StackPanel DockPanel.Dock="Top" Margin="4,0,8,6">
-                        <TextBlock Text="Point style" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
                         <TextBlock Text="Size (pt)" Margin="0,22,0,6" />
                         <dxe:SpinEdit Value="{Binding Size, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             Height="34" AllowNullInput="False" IsFloatValue="True" MinValue="0.01" Increment="1"
                             MaskType="Numeric" Mask="F2" MaskUseAsDisplayFormat="True"
-                            AutomationProperties.Name="Point size in points" />
+                            AutomationProperties.Name="Size in points" />
                         <DockPanel Margin="0,20,0,8">
                             <dxe:PopupColorEdit DockPanel.Dock="Right" Width="78" Height="30"
                                 Color="{Binding Swatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 DisplayMode="Color" IsTextEditable="False" ShowAlphaChannel="False"
                                 ShowDefaultColorButton="False" ShowNoColorButton="False" ShowMoreColorsButton="True"
                                 ToolTip="Choose a preset or open More Colors for the gradient"
-                                AutomationProperties.Name="Choose point color" />
+                                AutomationProperties.Name="Choose color" />
                             <TextBlock VerticalAlignment="Center" Text="Color" />
                         </DockPanel>
-                        <TextBlock Text="Presets" FontWeight="SemiBold" FontSize="16" Margin="0,6,0,2" />
                     </StackPanel>
-                    <ListBox BorderThickness="0" Background="Transparent" Padding="0"
-                        AutomationProperties.Name="Point presets"
-                        ItemsSource="{Binding DataContext.PointPresetRows, RelativeSource={RelativeSource AncestorType=Window}}"
-                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                        ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel"
-                        VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Focusable" Value="False" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <ContentPresenter />
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <ItemsControl ItemsSource="{Binding}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="3" Rows="1" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button Margin="3" Padding="3,4" Height="110"
-                                                Background="#F4F8FA" BorderBrush="#D2DFE4"
-                                                HorizontalContentAlignment="Stretch"
-                                                AutomationProperties.Name="{Binding Name}"
-                                                IsEnabled="{Binding Ready}"
-                                                Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                CommandParameter="{Binding}">
-                                                <Button.ToolTip>
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                                        <TextBlock Text="{Binding Category}" />
-                                                    </StackPanel>
-                                                </Button.ToolTip>
-                                                <StackPanel>
-                                                    <Image Source="{Binding Preview}" Width="44" Height="44" Stretch="Uniform" />
-                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#132E3C"
-                                                        TextWrapping="Wrap" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                        Height="34" Margin="0,4,0,0" />
-                                                    <TextBlock Text="{Binding Category}" Foreground="#506D7C" FontSize="11"
-                                                        TextAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                    <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ContentControl.Resources>
+                            <DataTemplate DataType="{x:Type local:TextStyleViewModel}">
+                                <StackPanel Margin="4,6,8,0">
+                                    <Label Content="Text" Target="{Binding ElementName=TextEditor}" Padding="0" Margin="0,0,0,6" />
+                                    <TextBox x:Name="TextEditor" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        TextWrapping="Wrap" AcceptsReturn="True" Padding="8,6" MinHeight="58" MaxHeight="140"
+                                        VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Label text" />
+                                    <TextBlock Text="Enter text to replace the current label." Foreground="#93421B"
+                                        Visibility="{Binding IsBlank, Converter={StaticResource VisibleIf}}" Margin="0,6,0,0" />
+                                </StackPanel>
                             </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                            <DataTemplate DataType="{x:Type local:PointStyleViewModel}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="Presets" FontWeight="SemiBold" FontSize="16" Margin="4,0,0,8" />
+                                    <ListBox BorderThickness="0" Background="Transparent" Padding="0"
+                                        AutomationProperties.Name="Point presets"
+                                        ItemsSource="{Binding DataContext.PointPresetRows, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                        ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                        VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Focusable" Value="False" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter />
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <ItemsControl ItemsSource="{Binding}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Columns="3" Rows="1" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Margin="3" Padding="3,4" Height="110"
+                                                                Background="#F4F8FA" BorderBrush="#D2DFE4"
+                                                                HorizontalContentAlignment="Stretch"
+                                                                AutomationProperties.Name="{Binding Name}"
+                                                                IsEnabled="{Binding Ready}"
+                                                                Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                CommandParameter="{Binding}">
+                                                                <Button.ToolTip>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                                        <TextBlock Text="{Binding Category}" />
+                                                                    </StackPanel>
+                                                                </Button.ToolTip>
+                                                                <StackPanel>
+                                                                    <Image Source="{Binding Preview}" Width="44" Height="44" Stretch="Uniform" />
+                                                                    <TextBlock Text="{Binding Name}" FontSize="12" Foreground="#132E3C"
+                                                                        TextWrapping="Wrap" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                        Height="34" Margin="0,4,0,0" />
+                                                                    <TextBlock Text="{Binding Category}" Foreground="#506D7C" FontSize="11"
+                                                                        TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ContentControl.Resources>
+                    </ContentControl>
                 </DockPanel>
             </Border>
             <Grid Background="#EFF4F6">
                 <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
                     <mvvm:Interaction.Behaviors>
                         <local:SelectionBehavior Selection="{Binding Annotations.Selection}"
-                            PointSymbol="{Binding Annotations.Selection.PointStyle.Symbol, FallbackValue={x:Null}}"
-                            PointSize="{Binding Annotations.Selection.PointStyle.Size, FallbackValue=0}" />
+                            StyleEditor="{Binding Annotations.Selection.StyleEditor, FallbackValue={x:Null}}" />
                         <local:PolylineInputBehavior Annotations="{Binding Annotations}"
                             UsesDrag="{Binding Annotations.UsesDrag}" />
                         <mvvm:EventToCommand EventName="GeoViewTapped" Command="{Binding Annotations.PlaceCommand}"

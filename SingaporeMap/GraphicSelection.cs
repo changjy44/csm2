@@ -15,11 +15,12 @@ public sealed class GraphicSelection : BindableBase
     private readonly List<(Graphic Graphic, Geometry Original, MapPoint Anchor)> groupDrag = new();
     public IReadOnlyList<Graphic> Group => group;
     public Graphic? Selected { get; private set; }
-    public PointStyleViewModel? PointStyle
+    public GraphicStyleViewModel? StyleEditor
     {
-        get => GetValue<PointStyleViewModel?>();
+        get => GetValue<GraphicStyleViewModel?>();
         private set => SetValue(value);
     }
+    public PointStyleViewModel? PointStyle => StyleEditor as PointStyleViewModel;
     private Geometry? original;
     private MapPoint? anchor;
     private double? originalSize;
@@ -176,7 +177,7 @@ public sealed class GraphicSelection : BindableBase
     {
         if (Selected == null || PointStyle == null || originalSize is not double size ||
             original is not MapPoint point) return;
-        var newSize = PointStyleViewModel.RoundSizeInDips(Math.Max(4, size + sizeDelta));
+        var newSize = GraphicStyleViewModel.RoundSizeInDips(Math.Max(4, size + sizeDelta));
         if (shiftedCenter((newSize - size) / 2) is not { } center) return;
         PointStyle.SizeInDips = newSize;
         Selected.Geometry = InReference(center, point.SpatialReference);
@@ -199,18 +200,19 @@ public sealed class GraphicSelection : BindableBase
 
         // Docking the editor changes the map viewport. Wait until the drag is
         // finished so every pointer location uses the same screen coordinates.
-        if (Selected?.Geometry is MapPoint && Selected.Symbol is SimpleMarkerSymbol or MultilayerPointSymbol)
+        if (StyleEditor?.Graphic == Selected) return;
+        StyleEditor = Selected?.Geometry is MapPoint ? Selected.Symbol switch
         {
-            if (PointStyle?.Graphic != Selected)
-                PointStyle = new PointStyleViewModel(Selected);
-        }
-        else PointStyle = null;
+            TextSymbol text => new TextStyleViewModel(Selected, text),
+            SimpleMarkerSymbol or MultilayerPointSymbol => new PointStyleViewModel(Selected),
+            _ => null
+        } : null;
     }
 
     public void Clear()
     {
         ClearSelection();
-        PointStyle = null;
+        StyleEditor = null;
     }
 
     private void ClearSelection()

@@ -37,7 +37,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         if (geometry is MapPoint && !string.IsNullOrWhiteSpace(styles.BasicStyles?.Text))
         {
             if (labels.TryGetValue(name, out var json) || labels.TryGetValue("Title (serif)", out json))
-                return MobileTextStyles.Create(json, styles.BasicStyles.Text);
+                return MobileTextStyles.Create(json, styles.BasicStyles.Text, styles.BasicStyles.BasicFillStyles?.Size);
             throw new InvalidDataException($"MobileStyles.stylx has no text style for '{name}' or 'Title (serif)'.");
         }
 

@@ -39,13 +39,14 @@ internal static class MobileTextStyles
         }
     }
 
-    public static TextSymbol Create(string json, string text)
+    public static TextSymbol Create(string json, string text, double? storeSize)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var font = root.TryGetProperty("fontStyleName", out var style) ? style.GetString() ?? "" : "";
-        var size = root.TryGetProperty("height", out var height) ? height.GetDouble() : 12;
-        return new TextSymbol(text, Fill(root, "symbol", Color.Black), size * 96 / 72,
+        var size = storeSize is > 0 ? storeSize.Value :
+            root.TryGetProperty("height", out var height) ? height.GetDouble() : 12;
+        return new TextSymbol(text, Fill(root, "symbol", Color.Black), size * StoreSymbols.DipsPerPoint,
             HorizontalAlignment.Center, VerticalAlignment.Middle)
         {
             FontFamily = root.TryGetProperty("fontFamilyName", out var family) ? family.GetString() ?? "Segoe UI" : "Segoe UI",

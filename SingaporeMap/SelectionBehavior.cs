@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
@@ -12,29 +13,26 @@ namespace SingaporeMap;
 
 public sealed class SelectionBehavior : Behavior<MapView>
 {
-    public static readonly DependencyProperty PointSizeProperty = DependencyProperty.Register(
-        nameof(PointSize), typeof(decimal), typeof(SelectionBehavior),
-        new PropertyMetadata(0m, RefreshPointFrame));
+    public static readonly DependencyProperty StyleEditorProperty = DependencyProperty.Register(
+        nameof(StyleEditor), typeof(GraphicStyleViewModel), typeof(SelectionBehavior),
+        new PropertyMetadata(null, (sender, args) =>
+        {
+            var behavior = (SelectionBehavior)sender;
+            if (args.OldValue is GraphicStyleViewModel oldEditor)
+                PropertyChangedEventManager.RemoveHandler(oldEditor, behavior.StyleChanged, string.Empty);
+            if (args.NewValue is GraphicStyleViewModel editor)
+                PropertyChangedEventManager.AddHandler(editor, behavior.StyleChanged, string.Empty);
+        }));
 
-    public static readonly DependencyProperty PointSymbolProperty = DependencyProperty.Register(
-        nameof(PointSymbol), typeof(Symbol), typeof(SelectionBehavior), new PropertyMetadata(null, RefreshPointFrame));
-
-    public Symbol? PointSymbol
+    public GraphicStyleViewModel? StyleEditor
     {
-        get => (Symbol?)GetValue(PointSymbolProperty);
-        set => SetValue(PointSymbolProperty, value);
+        get => (GraphicStyleViewModel?)GetValue(StyleEditorProperty);
+        set => SetValue(StyleEditorProperty, value);
     }
 
-    private static void RefreshPointFrame(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    private void StyleChanged(object? sender, PropertyChangedEventArgs args)
     {
-        var behavior = (SelectionBehavior)sender;
-        if (behavior.frame != null && behavior.active == null) behavior.RefreshFrame();
-    }
-
-    public decimal PointSize
-    {
-        get => (decimal)GetValue(PointSizeProperty);
-        set => SetValue(PointSizeProperty, value);
+        if (frame != null && active == null) RefreshFrame();
     }
 
     public static readonly DependencyProperty SelectionProperty = DependencyProperty.Register(

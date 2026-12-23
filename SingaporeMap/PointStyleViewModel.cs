@@ -1,23 +1,19 @@
-using System;
 using System.Drawing;
 using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
-using SingaporeMap.Store;
-using MediaColor = System.Windows.Media.Color;
 
 namespace SingaporeMap;
 
-public sealed class PointStyleViewModel : BindableBase
+public sealed class PointStyleViewModel : GraphicStyleViewModel
 {
-    internal Graphic Graphic { get; }
+    public override string Title => "Point style";
     public Symbol Symbol => Graphic.Symbol!;
     public DelegateCommand<PointPreset> ApplyPresetCommand { get; }
     private Color color;
 
-    internal PointStyleViewModel(Graphic graphic)
+    internal PointStyleViewModel(Graphic graphic) : base(graphic)
     {
-        Graphic = graphic;
         color = Symbol is SimpleMarkerSymbol marker ? marker.Color : ((MultilayerPointSymbol)Symbol).Color;
         ApplyPresetCommand = new DelegateCommand<PointPreset>(ApplyPreset);
     }
@@ -33,24 +29,7 @@ public sealed class PointStyleViewModel : BindableBase
         RaisePropertyChanged(nameof(Swatch));
     }
 
-    // SpinEdit uses decimals. ArcGIS marker sizes are device-independent pixels.
-    public decimal Size
-    {
-        get => RoundPoints((decimal)(SizeInDips / StoreSymbols.DipsPerPoint));
-        set
-        {
-            value = RoundPoints(value);
-            if (value > 0 && value != Size)
-                SizeInDips = (double)value * StoreSymbols.DipsPerPoint;
-        }
-    }
-
-    private static decimal RoundPoints(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
-
-    internal static double RoundSizeInDips(double size) =>
-        (double)RoundPoints((decimal)(size / StoreSymbols.DipsPerPoint)) * StoreSymbols.DipsPerPoint;
-
-    internal double SizeInDips
+    internal override double SizeInDips
     {
         get => Symbol is SimpleMarkerSymbol marker ? marker.Size : ((MultilayerPointSymbol)Symbol).Size;
         set
@@ -61,16 +40,14 @@ public sealed class PointStyleViewModel : BindableBase
         }
     }
 
-    public MediaColor Swatch
+    protected override Color SymbolColor
     {
-        get => MediaColor.FromRgb(color.R, color.G, color.B);
+        get => color;
         set
         {
-            if (value == Swatch) return;
-            color = Color.FromArgb(color.IsEmpty ? 255 : color.A, value.R, value.G, value.B);
+            color = value;
             if (Symbol is SimpleMarkerSymbol marker) marker.Color = color;
             else ((MultilayerPointSymbol)Symbol).Color = color;
-            RaisePropertyChanged(nameof(Swatch));
         }
     }
 }

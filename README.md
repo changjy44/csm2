@@ -85,7 +85,13 @@ In **Select** mode, click a point marker to open **Point style** on the left. Si
 
 Scroll through **Presets** to browse the point symbols in `MobileStyles.stylx`. Each tile shows a preview, name and category. Click a tile to replace the selected marker with a fresh copy of the preset, including its size and color. Click it again to reset your edits to the preset defaults.
 
-Size is rounded to two decimal places. Click the color swatch to choose a color or open **More Colors** to pick from a gradient. Changes last for this session and leave the store and mobile style files unchanged. Text, other shapes and box selections have no style panel.
+Size is rounded to two decimal places. Click the color swatch to choose a color or open **More Colors** to pick from a gradient. Changes last for this session and leave the store and mobile style files unchanged.
+
+### Editing text styles
+
+In **Select** mode, click an imported or newly added label to open **Text style**. Change the font size in points, choose a color with the swatch, or edit the label in **Text**. A positive `BasicFillStyles.Size` in `store.json` takes precedence over the mobile style's font size.
+
+Edits appear on the map immediately and last for this session. Clearing the field keeps the last nonblank label visible until you enter a replacement. Lines, polygons and box selections have no style panel.
 
 ### Selecting multiple graphics
 
