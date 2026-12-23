@@ -120,8 +120,23 @@
                                             </StackPanel>
                                         </Button.ToolTip>
                                         <StackPanel>
-                                            <Border Background="#F4F8FA" Width="44" Height="44" CornerRadius="4">
-                                                <Image Source="{Binding Preview}" Stretch="Uniform" />
+                                            <Border Background="#F4F8FA" Width="{Binding PreviewWidth}" Height="44" CornerRadius="4">
+                                                <Grid>
+                                                    <Image Source="{Binding Preview}" Stretch="Uniform" />
+                                                    <Path Stroke="#B43C37" StrokeThickness="2" Data="M0,26 L26,0"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Path.Style>
+                                                            <Style TargetType="Path">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Name}" Value="No Border">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Path.Style>
+                                                    </Path>
+                                                </Grid>
                                             </Border>
                                             <TextBlock Text="{Binding Name}" FontSize="12"
                                                 TextWrapping="Wrap" TextAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -271,7 +286,11 @@
                     <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Resources>
                             <DataTemplate DataType="{x:Type local:LineStyleViewModel}">
-                                <Grid />
+                                <DockPanel>
+                                    <ContentPresenter DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PresetHeading}" />
+                                    <ListBox Style="{StaticResource PresetGallery}" AutomationProperties.Name="Line presets"
+                                        ItemsSource="{Binding DataContext.LinePresetRows, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                </DockPanel>
                             </DataTemplate>
                             <DataTemplate DataType="{x:Type local:TextStyleViewModel}">
                                 <DockPanel>

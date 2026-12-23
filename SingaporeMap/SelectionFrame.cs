@@ -155,7 +155,7 @@ internal sealed class SelectionFrame : Adorner
             var stroke = graphic.Symbol switch
             {
                 LineSymbol line => line.Width,
-                MultilayerPolylineSymbol multi => multi.Width,
+                MultilayerPolylineSymbol multi => LineWidths.Get(multi),
                 _ => 0
             };
             var margin = 5 + stroke / 2;

@@ -12,6 +12,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
     IReadOnlyList<TextPreset> labels)
 {
     private const string PointClass = "3";
+    private const string LineClass = "4";
     private readonly ILookup<string, TextPreset> textByName =
         labels.ToLookup(label => label.Name, StringComparer.OrdinalIgnoreCase);
 
@@ -25,6 +26,13 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
         .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
         .Select(entry => new PointPreset(entry))
+        .Chunk(3).ToArray();
+
+    public LinePreset[][] LineRows { get; } = symbols.SelectMany(group => group)
+        .Where(entry => entry.SymbolClass == LineClass)
+        .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
+        .Select(entry => new LinePreset(entry))
         .Chunk(3).ToArray();
 
     public static async Task<MobileStyleCatalog> OpenAsync(string path)
@@ -53,7 +61,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         var (symbolClass, fallback) = geometry switch
         {
             MapPoint => (PointClass, "Triangle 1"),
-            Polyline => ("4", "Line with 1 Marker"),
+            Polyline => (LineClass, "Line with 1 Marker"),
             Polygon => ("5", "Extent Hollow"),
             _ => throw new NotSupportedException($"Unsupported store geometry {geometry.GetType().Name}.")
         };
@@ -64,9 +72,13 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         if (symbol is MultilayerPointSymbol point && styles.BasicStyles?.BasicFillStyles?.Size is double size && size > 0)
             point.Size = size * StoreSymbols.DipsPerPoint;
         if (symbol is MultilayerPolylineSymbol line && styles.BasicStyles?.BasicLineStyles?.Width is double width && width > 0)
-            line.Width = width * StoreSymbols.DipsPerPoint;
-        var pointPreset = geometry is MapPoint
-            ? PointRows.SelectMany(row => row).First(p => p.Key == entry.Key) : null;
-        return (symbol, pointPreset);
+            symbol = LineWidths.Set(line, width * StoreSymbols.DipsPerPoint);
+        SymbolPreset? applied = geometry switch
+        {
+            MapPoint => PointRows.SelectMany(row => row).First(p => p.Key == entry.Key),
+            Polyline => LineRows.SelectMany(row => row).First(p => p.Key == entry.Key),
+            _ => null
+        };
+        return (symbol, applied);
     }
 }

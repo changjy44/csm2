@@ -99,6 +99,8 @@ Edits appear on the map immediately and last for this session. Clearing the fiel
 
 In **Select** mode, click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately for the session and preserve the line's geometry and markers. Polygons and box selections have no style panel.
 
+Scroll through **Presets** to browse line styles from `MobileStyles.stylx`. Click a tile to apply its symbol, width and color. The selected tile stays highlighted. Reapplying it restores its defaults. For tapered lines, width refers to the wider endpoint and editing it scales both ends proportionally. **No Border**, marked with a slash, hides the stroke. Choose another preset or increase the width before deselecting if you want the line to remain visible.
+
 ### Selecting multiple graphics
 
 In **Select** mode, drag from empty map space in any direction. Release to select the graphics fully enclosed by the rectangle. A dotted box surrounds the selection. Drag any highlighted graphic to move the group together.
