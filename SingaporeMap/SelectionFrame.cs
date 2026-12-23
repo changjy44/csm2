@@ -156,6 +156,7 @@ internal sealed class SelectionFrame : Adorner
             {
                 LineSymbol line => line.Width,
                 MultilayerPolylineSymbol multi => LineWidths.Get(multi),
+                SimpleFillSymbol or MultilayerPolygonSymbol => PolygonOutline.Width(graphic.Symbol),
                 _ => 0
             };
             var margin = 5 + stroke / 2;

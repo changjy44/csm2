@@ -206,6 +206,7 @@ public sealed class GraphicSelection : BindableBase
             (MapPoint, TextSymbol text) => new TextStyleViewModel(Selected, text),
             (MapPoint, SimpleMarkerSymbol or MultilayerPointSymbol) => new PointStyleViewModel(Selected),
             (Polyline, LineSymbol or MultilayerPolylineSymbol) => new LineStyleViewModel(Selected),
+            (Polygon, SimpleFillSymbol or MultilayerPolygonSymbol) => new PolygonStyleViewModel(Selected),
             _ => null
         };
     }

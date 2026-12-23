@@ -97,7 +97,7 @@ Edits appear on the map immediately and last for this session. Clearing the fiel
 
 ### Editing line styles
 
-In **Select** mode, click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately for the session and preserve the line's geometry and markers. Polygons and box selections have no style panel.
+In **Select** mode, click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately for the session and preserve the line's geometry and markers.
 
 Scroll through **Presets** to browse line styles from `MobileStyles.stylx`. Click a tile to apply its symbol, width and color. The selected tile stays highlighted. Reapplying it restores its defaults. For tapered lines, width refers to the wider endpoint and editing it scales both ends proportionally. **No Border**, marked with a slash, hides the stroke. Choose another preset or increase the width before deselecting if you want the line to remain visible.
 
@@ -106,6 +106,12 @@ Scroll through **Presets** to browse line styles from `MobileStyles.stylx`. Clic
 In **Select** mode, drag from empty map space in any direction. Release to select the graphics fully enclosed by the rectangle. A dotted box surrounds the selection. Drag any highlighted graphic to move the group together.
 
 Box selections have no resize handles, even for one graphic. Click empty space to deselect, then click a graphic directly for its usual resize handles. **Esc** clears all highlights and exits selection mode. During a drag, it also restores the group to its positions before that drag.
+
+### Editing polygon styles
+
+In **Select** mode, click a polygon, circle or ellipse to open **Polygon style**. **Outline width (pt)** uses the positive `BasicLineStyles.Width` from `store.json` when available. Click **Outline color** or **Fill color** to choose a color independently from the palette or the **More Colors** gradient.
+
+Choosing a fill color adds a solid fill to a hollow polygon, recolors existing hatching and preserves the opacity of translucent fills. Changes last for this session. Box selections remain move-only.
 
 ## Rotating graphics
 

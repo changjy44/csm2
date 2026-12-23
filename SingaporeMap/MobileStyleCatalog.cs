@@ -73,6 +73,8 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
             point.Size = size * StoreSymbols.DipsPerPoint;
         if (symbol is MultilayerPolylineSymbol line && styles.BasicStyles?.BasicLineStyles?.Width is double width && width > 0)
             symbol = LineWidths.Set(line, width * StoreSymbols.DipsPerPoint);
+        if (symbol is MultilayerPolygonSymbol polygon && styles.BasicStyles?.BasicLineStyles?.Width is double outline && outline > 0)
+            PolygonOutline.SetWidth(polygon, outline * StoreSymbols.DipsPerPoint);
         SymbolPreset? applied = geometry switch
         {
             MapPoint => PointRows.SelectMany(row => row).First(p => p.Key == entry.Key),

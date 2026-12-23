@@ -19,6 +19,17 @@
     </mvvm:Interaction.Behaviors>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleIf" />
+        <Style x:Key="StyleColorPicker" TargetType="dxe:PopupColorEdit">
+            <Setter Property="Width" Value="78" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="DisplayMode" Value="Color" />
+            <Setter Property="IsTextEditable" Value="False" />
+            <Setter Property="ShowAlphaChannel" Value="False" />
+            <Setter Property="ShowDefaultColorButton" Value="False" />
+            <Setter Property="ShowNoColorButton" Value="False" />
+            <Setter Property="ShowMoreColorsButton" Value="True" />
+            <Setter Property="ToolTip" Value="Choose a preset or open More Colors for the gradient" />
+        </Style>
         <local:TapLocationConverter x:Key="TapLocation" />
         <local:PresetSelectionConverter x:Key="IsSelectedPreset" />
         <Style x:Key="PresetTile" TargetType="Button">
@@ -274,17 +285,22 @@
                             MaskType="Numeric" Mask="F2" MaskUseAsDisplayFormat="True"
                             AutomationProperties.Name="{Binding SizeLabel}" />
                         <DockPanel Margin="0,20,0,8">
-                            <dxe:PopupColorEdit DockPanel.Dock="Right" Width="78" Height="30"
+                            <dxe:PopupColorEdit DockPanel.Dock="Right" Style="{StaticResource StyleColorPicker}"
                                 Color="{Binding Swatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                DisplayMode="Color" IsTextEditable="False" ShowAlphaChannel="False"
-                                ShowDefaultColorButton="False" ShowNoColorButton="False" ShowMoreColorsButton="True"
-                                ToolTip="Choose a preset or open More Colors for the gradient"
-                                AutomationProperties.Name="Choose color" />
-                            <TextBlock VerticalAlignment="Center" Text="Color" />
+                                AutomationProperties.Name="{Binding ColorLabel}" />
+                            <TextBlock VerticalAlignment="Center" Text="{Binding ColorLabel}" />
                         </DockPanel>
                     </StackPanel>
                     <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Resources>
+                            <DataTemplate DataType="{x:Type local:PolygonStyleViewModel}">
+                                <DockPanel Margin="4,6,8,0" VerticalAlignment="Top">
+                                    <dxe:PopupColorEdit DockPanel.Dock="Right" Style="{StaticResource StyleColorPicker}"
+                                        Color="{Binding FillSwatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        AutomationProperties.Name="Fill color" />
+                                    <TextBlock VerticalAlignment="Center" Text="Fill color" />
+                                </DockPanel>
+                            </DataTemplate>
                             <DataTemplate DataType="{x:Type local:LineStyleViewModel}">
                                 <DockPanel>
                                     <ContentPresenter DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PresetHeading}" />
