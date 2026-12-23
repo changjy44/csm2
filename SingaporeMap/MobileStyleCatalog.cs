@@ -9,9 +9,16 @@ using Esri.ArcGISRuntime.Symbology;
 namespace SingaporeMap.Store;
 
 internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult> symbols,
-    IReadOnlyDictionary<string, string> labels)
+    IReadOnlyList<TextPreset> labels)
 {
     private const string PointClass = "3";
+    private readonly ILookup<string, TextPreset> textByName =
+        labels.ToLookup(label => label.Name, StringComparer.OrdinalIgnoreCase);
+
+    public TextPreset[][] TextRows { get; } = labels
+        .OrderBy(label => label.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(label => label.Category, StringComparer.OrdinalIgnoreCase)
+        .Chunk(3).ToArray();
 
     public PointPreset[][] PointRows { get; } = symbols.SelectMany(group => group)
         .Where(entry => entry.SymbolClass == PointClass)
@@ -28,16 +35,17 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         return new MobileStyleCatalog(results.ToLookup(r => r.Name.Trim(), StringComparer.OrdinalIgnoreCase), labels);
     }
 
-    public async Task<Symbol> CreateAsync(Geometry geometry, GraphicStyles? styles)
+    public async Task<(Symbol Symbol, SymbolPreset? Preset)> CreateAsync(Geometry geometry, GraphicStyles? styles)
     {
         if (styles?.SymbolStyles?.Name is not string name)
-            return StoreSymbols.Create(geometry, styles);
+            return (StoreSymbols.Create(geometry, styles), null);
 
         name = name.Trim();
         if (geometry is MapPoint && !string.IsNullOrWhiteSpace(styles.BasicStyles?.Text))
         {
-            if (labels.TryGetValue(name, out var json) || labels.TryGetValue("Title (serif)", out json))
-                return MobileTextStyles.Create(json, styles.BasicStyles.Text, styles.BasicStyles.BasicFillStyles?.Size);
+            var preset = textByName[name].FirstOrDefault() ?? textByName["Title (serif)"].FirstOrDefault();
+            if (preset != null)
+                return (preset.CreateSymbol(styles.BasicStyles.Text, styles.BasicStyles.BasicFillStyles?.Size), preset);
             throw new InvalidDataException($"MobileStyles.stylx has no text style for '{name}' or 'Title (serif)'.");
         }
 
@@ -55,6 +63,8 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         var symbol = await entry.GetSymbolAsync();
         if (symbol is MultilayerPointSymbol point && styles.BasicStyles?.BasicFillStyles?.Size is double size && size > 0)
             point.Size = size * StoreSymbols.DipsPerPoint;
-        return symbol;
+        var pointPreset = geometry is MapPoint
+            ? PointRows.SelectMany(row => row).First(p => p.Key == entry.Key) : null;
+        return (symbol, pointPreset);
     }
 }

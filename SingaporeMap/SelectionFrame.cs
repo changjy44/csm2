@@ -99,7 +99,11 @@ internal sealed class SelectionFrame : Adorner
             Center = view.LocationToScreen(point);
             if (graphic.Symbol is TextSymbol text)
             {
-                var font = new Typeface(string.IsNullOrWhiteSpace(text.FontFamily) ? "Segoe UI" : text.FontFamily);
+                var family = new FontFamily(string.IsNullOrWhiteSpace(text.FontFamily) ? "Segoe UI" : text.FontFamily);
+                var font = new Typeface(family,
+                    text.FontStyle == Esri.ArcGISRuntime.Symbology.FontStyle.Italic ? FontStyles.Italic : FontStyles.Normal,
+                    text.FontWeight == Esri.ArcGISRuntime.Symbology.FontWeight.Bold ? FontWeights.Bold : FontWeights.Normal,
+                    FontStretches.Normal);
                 var layout = new FormattedText(text.Text, CultureInfo.CurrentUICulture,
                     FlowDirection.LeftToRight, font, text.Size, Brushes.Black,
                     VisualTreeHelper.GetDpi(this).PixelsPerDip);

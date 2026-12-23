@@ -12,10 +12,10 @@ namespace SingaporeMap.Store;
 // class from the same mobile style using Windows SQLite in read-only mode.
 internal static class MobileTextStyles
 {
-    public static Dictionary<string, string> Read(string path)
+    public static List<TextPreset> Read(string path)
     {
-        var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        const string query = "SELECT NAME, CONTENT FROM ITEMS WHERE CLASS = 6 ORDER BY ID";
+        var labels = new List<TextPreset>();
+        const string query = "SELECT NAME, CONTENT, CATEGORY FROM ITEMS WHERE CLASS = 6 ORDER BY ID";
         const int readOnly = 1, row = 100, done = 101;
         var result = sqlite3_open_v2(path, out var db, readOnly, IntPtr.Zero);
         IntPtr statement = IntPtr.Zero;
@@ -27,7 +27,8 @@ internal static class MobileTextStyles
             {
                 var name = Marshal.PtrToStringUTF8(sqlite3_column_text(statement, 0));
                 var json = Marshal.PtrToStringUTF8(sqlite3_column_text(statement, 1));
-                if (name != null && json != null) labels.TryAdd(name.Trim(), json);
+                var category = Marshal.PtrToStringUTF8(sqlite3_column_text(statement, 2));
+                if (name != null && json != null) labels.Add(new TextPreset(name.Trim(), category ?? "", json));
             }
             if (result != done) throw new InvalidDataException($"Incomplete text styles in {path}.");
             return labels;

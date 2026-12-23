@@ -20,11 +20,12 @@ public static class StoreGraphics
         {
             var geometry = Convert(items[i]);
             var styles = items[i].Styles;
-            var symbol = await catalog.CreateAsync(geometry, styles);
+            var (symbol, preset) = await catalog.CreateAsync(geometry, styles);
             var graphic = new Graphic(geometry, symbol)
             {
                 ZIndex = geometry switch { MapPoint when symbol is TextSymbol => 4, MapPoint => 3, Polyline => 2, _ => 1 }
             };
+            if (preset != null) GraphicStyleViewModel.RememberPreset(graphic, preset);
             graphic.Attributes["StoreIndex"] = i;
             if (styles?.SymbolStyles is { } source)
             {

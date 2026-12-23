@@ -1,4 +1,5 @@
 using System.Drawing;
+using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
 
@@ -6,16 +7,30 @@ namespace SingaporeMap;
 
 public sealed class TextStyleViewModel : GraphicStyleViewModel
 {
-    private readonly TextSymbol symbol;
+    private TextSymbol symbol;
     private string text;
 
     internal TextStyleViewModel(Graphic graphic, TextSymbol symbol) : base(graphic)
     {
         this.symbol = symbol;
         text = symbol.Text;
+        ApplyPresetCommand = new DelegateCommand<TextPreset>(ApplyPreset);
     }
 
     public override string Title => "Text style";
+    public DelegateCommand<TextPreset> ApplyPresetCommand { get; }
+
+    private void ApplyPreset(TextPreset preset)
+    {
+        if (preset == null) return;
+        var replacement = preset.CreateSymbol(symbol.Text);
+        replacement.Angle = symbol.Angle;
+        Graphic.Symbol = replacement;
+        symbol = replacement;
+        SelectedPreset = preset;
+        RaisePropertyChanged(nameof(Size));
+        RaisePropertyChanged(nameof(Swatch));
+    }
 
     internal override double SizeInDips
     {

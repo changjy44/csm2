@@ -91,6 +91,8 @@ Size is rounded to two decimal places. Click the color swatch to choose a color 
 
 In **Select** mode, click an imported or newly added label to open **Text style**. Change the font size in points, choose a color with the swatch, or edit the label in **Text**. A positive `BasicFillStyles.Size` in `store.json` takes precedence over the mobile style's font size.
 
+Browse **Presets** below the text field. Each tile shows an “Aa” preview, the style name and its category from `MobileStyles.stylx`. Click a tile to apply the preset's font, size, color and halo while keeping the label's wording, location and rotation. You can then edit the size and color independently. Previews and labels use the same Runtime text styling, which omits advanced effects such as callouts and shield artwork.
+
 Edits appear on the map immediately and last for this session. Clearing the field keeps the last nonblank label visible until you enter a replacement. Lines, polygons and box selections have no style panel.
 
 ### Selecting multiple graphics

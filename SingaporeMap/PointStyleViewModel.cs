@@ -24,6 +24,7 @@ public sealed class PointStyleViewModel : GraphicStyleViewModel
         var marker = preset.CreateSymbol();
         Graphic.Symbol = marker;
         color = marker.Color;
+        SelectedPreset = preset;
         RaisePropertyChanged(nameof(Symbol));
         RaisePropertyChanged(nameof(Size));
         RaisePropertyChanged(nameof(Swatch));
