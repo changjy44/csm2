@@ -29,6 +29,7 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
     }
     public abstract string Title { get; }
     public virtual string SizeLabel => "Size (pt)";
+    public virtual decimal MinimumSize => 0.01m;
     public virtual string ColorLabel => "Color";
     internal abstract double SizeInDips { get; set; }
     protected abstract Color SymbolColor { get; set; }
@@ -39,7 +40,7 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
         set
         {
             value = RoundPoints(value);
-            if (value > 0 && value != Size)
+            if (value >= MinimumSize && value != Size)
                 SizeInDips = (double)value * StoreSymbols.DipsPerPoint;
         }
     }
@@ -54,13 +55,14 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
         get
         {
             var color = SymbolColor;
-            return MediaColor.FromRgb(color.R, color.G, color.B);
+            return color.A == 0 ? System.Windows.Media.Colors.Transparent :
+                MediaColor.FromRgb(color.R, color.G, color.B);
         }
         set
         {
             if (value == Swatch) return;
             var color = SymbolColor;
-            SymbolColor = Color.FromArgb(color.IsEmpty ? 255 : color.A, value.R, value.G, value.B);
+            SymbolColor = Color.FromArgb(color.A == 0 ? 255 : color.A, value.R, value.G, value.B);
             RaisePropertyChanged(nameof(Swatch));
         }
     }

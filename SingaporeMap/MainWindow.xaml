@@ -143,6 +143,12 @@
                                                                     <DataTrigger Binding="{Binding Name}" Value="No Border">
                                                                         <Setter Property="Visibility" Value="Visible" />
                                                                     </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Name}" Value="No Background">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Name}" Value="No Drop Shadow">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Path.Style>
@@ -281,7 +287,7 @@
                         <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding SizeLabel}" Margin="0,22,0,6" />
                         <dxe:SpinEdit Value="{Binding Size, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Height="34" AllowNullInput="False" IsFloatValue="True" MinValue="0.01" Increment="1"
+                            Height="34" AllowNullInput="False" IsFloatValue="True" MinValue="{Binding MinimumSize}" Increment="1"
                             MaskType="Numeric" Mask="F2" MaskUseAsDisplayFormat="True"
                             AutomationProperties.Name="{Binding SizeLabel}" />
                         <DockPanel Margin="0,20,0,8">
@@ -294,11 +300,16 @@
                     <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                         <ContentControl.Resources>
                             <DataTemplate DataType="{x:Type local:PolygonStyleViewModel}">
-                                <DockPanel Margin="4,6,8,0" VerticalAlignment="Top">
-                                    <dxe:PopupColorEdit DockPanel.Dock="Right" Style="{StaticResource StyleColorPicker}"
-                                        Color="{Binding FillSwatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                        AutomationProperties.Name="Fill color" />
-                                    <TextBlock VerticalAlignment="Center" Text="Fill color" />
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="4,6,8,12">
+                                        <dxe:PopupColorEdit DockPanel.Dock="Right" Style="{StaticResource StyleColorPicker}"
+                                            Color="{Binding FillSwatch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            AutomationProperties.Name="Fill color" />
+                                        <TextBlock VerticalAlignment="Center" Text="Fill color" />
+                                    </DockPanel>
+                                    <ContentPresenter DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PresetHeading}" />
+                                    <ListBox Style="{StaticResource PresetGallery}" AutomationProperties.Name="Polygon presets"
+                                        ItemsSource="{Binding DataContext.PolygonPresetRows, RelativeSource={RelativeSource AncestorType=Window}}" />
                                 </DockPanel>
                             </DataTemplate>
                             <DataTemplate DataType="{x:Type local:LineStyleViewModel}">

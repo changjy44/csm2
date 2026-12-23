@@ -13,6 +13,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
 {
     private const string PointClass = "3";
     private const string LineClass = "4";
+    private const string PolygonClass = "5";
     private readonly ILookup<string, TextPreset> textByName =
         labels.ToLookup(label => label.Name, StringComparer.OrdinalIgnoreCase);
 
@@ -21,19 +22,16 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         .ThenBy(label => label.Category, StringComparer.OrdinalIgnoreCase)
         .Chunk(3).ToArray();
 
-    public PointPreset[][] PointRows { get; } = symbols.SelectMany(group => group)
-        .Where(entry => entry.SymbolClass == PointClass)
-        .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
-        .Select(entry => new PointPreset(entry))
-        .Chunk(3).ToArray();
+    public PointPreset[][] PointRows { get; } = Rows(symbols, PointClass, entry => new PointPreset(entry));
+    public LinePreset[][] LineRows { get; } = Rows(symbols, LineClass, entry => new LinePreset(entry));
+    public PolygonPreset[][] PolygonRows { get; } = Rows(symbols, PolygonClass, entry => new PolygonPreset(entry));
 
-    public LinePreset[][] LineRows { get; } = symbols.SelectMany(group => group)
-        .Where(entry => entry.SymbolClass == LineClass)
-        .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
-        .Select(entry => new LinePreset(entry))
-        .Chunk(3).ToArray();
+    private static T[][] Rows<T>(ILookup<string, SymbolStyleSearchResult> entries, string symbolClass,
+        Func<SymbolStyleSearchResult, T> create) => entries.SelectMany(group => group)
+            .Where(entry => entry.SymbolClass == symbolClass)
+            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
+            .Select(create).Chunk(3).ToArray();
 
     public static async Task<MobileStyleCatalog> OpenAsync(string path)
     {
@@ -62,7 +60,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         {
             MapPoint => (PointClass, "Triangle 1"),
             Polyline => (LineClass, "Line with 1 Marker"),
-            Polygon => ("5", "Extent Hollow"),
+            Polygon => (PolygonClass, "Extent Hollow"),
             _ => throw new NotSupportedException($"Unsupported store geometry {geometry.GetType().Name}.")
         };
         var entry = symbols[name].Concat(symbols[fallback]).FirstOrDefault(s => s.SymbolClass == symbolClass)
@@ -73,12 +71,13 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
             point.Size = size * StoreSymbols.DipsPerPoint;
         if (symbol is MultilayerPolylineSymbol line && styles.BasicStyles?.BasicLineStyles?.Width is double width && width > 0)
             symbol = LineWidths.Set(line, width * StoreSymbols.DipsPerPoint);
-        if (symbol is MultilayerPolygonSymbol polygon && styles.BasicStyles?.BasicLineStyles?.Width is double outline && outline > 0)
+        if (symbol is MultilayerPolygonSymbol polygon && styles.BasicStyles?.BasicLineStyles?.Width is double outline && outline >= 0)
             PolygonOutline.SetWidth(polygon, outline * StoreSymbols.DipsPerPoint);
         SymbolPreset? applied = geometry switch
         {
             MapPoint => PointRows.SelectMany(row => row).First(p => p.Key == entry.Key),
             Polyline => LineRows.SelectMany(row => row).First(p => p.Key == entry.Key),
+            Polygon => PolygonRows.SelectMany(row => row).First(p => p.Key == entry.Key),
             _ => null
         };
         return (symbol, applied);

@@ -26,6 +26,12 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     public AnnotationViewModel Annotations { get; } = new();
     public GraphicsOverlayCollection Overlays { get; } = new();
     public StoreGeometry[] Items { get; private set; } = [];
+    public PolygonPreset[][] PolygonPresetRows
+    {
+        get => GetValue<PolygonPreset[][]>();
+        private set => SetValue(value);
+    }
+
     public LinePreset[][] LinePresetRows
     {
         get => GetValue<LinePreset[][]>();
@@ -114,6 +120,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
             Items = items;
             PointPresetRows = catalog.PointRows;
             LinePresetRows = catalog.LineRows;
+            PolygonPresetRows = catalog.PolygonRows;
             TextPresetRows = catalog.TextRows;
             Overlays.Add(overlay);
             Overlays.Add(Annotations.Overlay);

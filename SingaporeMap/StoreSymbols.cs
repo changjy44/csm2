@@ -57,7 +57,9 @@ internal static class StoreSymbols
 
         var outline = Stroke(line, Color.Teal, 2.5);
         var color = Decode(fill?.ColorCode, Color.FromArgb(85, 0, 184, 172));
-        return new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, color, outline);
+        var polygon = new SimpleFillSymbol(SimpleFillSymbolStyle.Solid, color, outline);
+        if (line?.Width == 0) PolygonOutline.SetWidth(polygon, 0);
+        return polygon;
     }
 
     private static SimpleLineSymbol Stroke(LineStyle? line, Color fallback, double width) =>

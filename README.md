@@ -109,9 +109,11 @@ Box selections have no resize handles, even for one graphic. Click empty space t
 
 ### Editing polygon styles
 
-In **Select** mode, click a polygon, circle or ellipse to open **Polygon style**. **Outline width (pt)** uses the positive `BasicLineStyles.Width` from `store.json` when available. Click **Outline color** or **Fill color** to choose a color independently from the palette or the **More Colors** gradient.
+In **Select** mode, click a polygon, circle or ellipse to open **Polygon style**. **Outline width (pt)** uses `BasicLineStyles.Width` from `store.json` when available. Set it to **0** to hide the outline without changing the fill. Enter a positive width to restore it. A hollow polygon with no outline is invisible once deselected. Click **Outline color** or **Fill color** to choose a color independently from the palette or the **More Colors** gradient.
 
 Choosing a fill color adds a solid fill to a hollow polygon, recolors existing hatching and preserves the opacity of translucent fills. Changes last for this session. Box selections remain move-only.
+
+Browse **Presets** below the fill color to see polygon symbols from `MobileStyles.stylx`. Click a tile to apply its outline width, outline color and fill. The highlighted tile identifies the current preset. Click it again to restore its defaults after manual edits. For multicolor patterns without a single fill color, the swatch shows the solid base if available. Runtime may omit unsupported gradient layers. **No Background** and **No Drop Shadow** make the shape invisible, so choose a visible style before deselecting if you need to select it again.
 
 ## Rotating graphics
 

@@ -1,18 +1,34 @@
 using System.Drawing;
 using System.Linq;
+using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
-using SingaporeMap.Store;
 using MediaColor = System.Windows.Media.Color;
 
 namespace SingaporeMap;
 
 public sealed class PolygonStyleViewModel : GraphicStyleViewModel
 {
-    internal PolygonStyleViewModel(Graphic graphic) : base(graphic) { }
+    internal PolygonStyleViewModel(Graphic graphic) : base(graphic)
+    {
+        ApplyPresetCommand = new DelegateCommand<PolygonPreset>(ApplyPreset);
+    }
+
+    public DelegateCommand<PolygonPreset> ApplyPresetCommand { get; }
+
+    private void ApplyPreset(PolygonPreset preset)
+    {
+        if (preset?.Ready != true) return;
+        Graphic.Symbol = preset.CreateSymbol();
+        SelectedPreset = preset;
+        RaisePropertyChanged(nameof(Size));
+        RaisePropertyChanged(nameof(Swatch));
+        RaisePropertyChanged(nameof(FillSwatch));
+    }
 
     public override string Title => "Polygon style";
     public override string SizeLabel => "Outline width (pt)";
+    public override decimal MinimumSize => 0m;
     public override string ColorLabel => "Outline color";
 
     private Symbol Symbol => Graphic.Symbol!;
@@ -25,6 +41,7 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
         {
             PolygonOutline.SetWidth(Symbol, value);
             RaisePropertyChanged(nameof(Size));
+            RaisePropertyChanged(nameof(Swatch));
         }
     }
 
@@ -34,15 +51,30 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
             Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>().LastOrDefault()?.Color ?? Color.Empty;
         set
         {
-            if (SizeInDips == 0) SizeInDips = StoreSymbols.DipsPerPoint;
-            if (Symbol is SimpleFillSymbol fill) fill.Outline!.Color = value;
+            if (Symbol is SimpleFillSymbol fill)
+            {
+                fill.Outline ??= new SimpleLineSymbol(SimpleLineSymbolStyle.Null, value, 0);
+                fill.Outline.Color = value;
+            }
+            else if (!Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>().Any())
+                Polygon.SymbolLayers.Add(new SolidStrokeSymbolLayer(1, value) { IsEnabled = false });
             else
                 foreach (var stroke in Polygon.SymbolLayers.OfType<SolidStrokeSymbolLayer>())
                     stroke.Color = value;
         }
     }
 
-    private Color CurrentFill => Symbol is SimpleFillSymbol fill ? fill.Color : Polygon.Color;
+    private Color CurrentFill
+    {
+        get
+        {
+            if (Symbol is SimpleFillSymbol fill) return fill.Color;
+            var color = Polygon.Color;
+            // Mixed patterns may have no consensus color. Show their solid base.
+            return color.A != 0 ? color :
+                Polygon.SymbolLayers.OfType<SolidFillSymbolLayer>().FirstOrDefault()?.Color ?? color;
+        }
+    }
 
     public MediaColor FillSwatch
     {
