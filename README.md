@@ -83,7 +83,9 @@ Moves last for the session and leave store.json unchanged. **Undo** still remove
 
 In **Select** mode, click a point marker to open **Point style** on the left. Size uses typographic points, matching `BasicFillStyles.Size` in `store.json`. A positive store size overrides the mobile marker's default size. Resizing with a corner handle updates the field too.
 
-Size is rounded to two decimal places. Click the color swatch to choose a preset or open **More Colors** to pick from a gradient. The marker updates when you choose a color. Changes last for this session and leave the store and mobile style files unchanged. Text, other shapes and box selections have no style panel.
+Scroll through **Presets** to browse the point symbols in `MobileStyles.stylx`. Each tile shows a preview, name and category. Click a tile to replace the selected marker with a fresh copy of the preset, including its size and color. Click it again to reset your edits to the preset defaults.
+
+Size is rounded to two decimal places. Click the color swatch to choose a color or open **More Colors** to pick from a gradient. Changes last for this session and leave the store and mobile style files unchanged. Text, other shapes and box selections have no style panel.
 
 ### Selecting multiple graphics
 

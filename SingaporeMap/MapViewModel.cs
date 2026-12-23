@@ -26,6 +26,11 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
     public AnnotationViewModel Annotations { get; } = new();
     public GraphicsOverlayCollection Overlays { get; } = new();
     public StoreGeometry[] Items { get; private set; } = [];
+    public PointPreset[][] PointPresetRows
+    {
+        get => GetValue<PointPreset[][]>();
+        private set => SetValue(value);
+    }
 
     public Map[] Maps
     {
@@ -57,8 +62,9 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
 
             var items = await StoreReader.ReadAsync(Path.Combine(AppContext.BaseDirectory, "store.json"));
             if (disposed) return;
-            var overlay = await StoreGraphics.CreateOverlayAsync(items,
-                Path.Combine(AppContext.BaseDirectory, "MobileStyles.stylx"));
+            var catalog = await MobileStyleCatalog.OpenAsync(Path.Combine(AppContext.BaseDirectory, "MobileStyles.stylx"));
+            if (disposed) return;
+            var overlay = await StoreGraphics.CreateOverlayAsync(items, catalog);
             if (disposed) return;
             var opened = await MobileMapPackage.OpenAsync(path);
             if (disposed)
@@ -94,6 +100,7 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
                     map.InitialViewpoint = new Viewpoint(padded);
             }
             Items = items;
+            PointPresetRows = catalog.PointRows;
             Overlays.Add(overlay);
             Overlays.Add(Annotations.Overlay);
             Overlays.Add(Annotations.Sketch.Overlay);

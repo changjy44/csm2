@@ -10,9 +10,11 @@ namespace SingaporeMap.Store;
 
 public static class StoreGraphics
 {
-    public static async Task<GraphicsOverlay> CreateOverlayAsync(StoreGeometry[] items, string stylePath)
+    public static async Task<GraphicsOverlay> CreateOverlayAsync(StoreGeometry[] items, string stylePath) =>
+        await CreateOverlayAsync(items, await MobileStyleCatalog.OpenAsync(stylePath));
+
+    internal static async Task<GraphicsOverlay> CreateOverlayAsync(StoreGeometry[] items, MobileStyleCatalog catalog)
     {
-        var catalog = await MobileStyleCatalog.OpenAsync(stylePath);
         var overlay = new GraphicsOverlay { Id = "Store" };
         for (int i = 0; i < items.Length; i++)
         {

@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Symbology;
+using Esri.ArcGISRuntime.UI;
 using SingaporeMap.Store;
 using MediaColor = System.Windows.Media.Color;
 
@@ -9,13 +10,27 @@ namespace SingaporeMap;
 
 public sealed class PointStyleViewModel : BindableBase
 {
-    internal Symbol Symbol { get; }
+    internal Graphic Graphic { get; }
+    public Symbol Symbol => Graphic.Symbol!;
+    public DelegateCommand<PointPreset> ApplyPresetCommand { get; }
     private Color color;
 
-    internal PointStyleViewModel(Symbol symbol)
+    internal PointStyleViewModel(Graphic graphic)
     {
-        Symbol = symbol;
-        color = symbol is SimpleMarkerSymbol marker ? marker.Color : ((MultilayerPointSymbol)symbol).Color;
+        Graphic = graphic;
+        color = Symbol is SimpleMarkerSymbol marker ? marker.Color : ((MultilayerPointSymbol)Symbol).Color;
+        ApplyPresetCommand = new DelegateCommand<PointPreset>(ApplyPreset);
+    }
+
+    private void ApplyPreset(PointPreset preset)
+    {
+        if (preset?.Ready != true) return;
+        var marker = preset.CreateSymbol();
+        Graphic.Symbol = marker;
+        color = marker.Color;
+        RaisePropertyChanged(nameof(Symbol));
+        RaisePropertyChanged(nameof(Size));
+        RaisePropertyChanged(nameof(Swatch));
     }
 
     // SpinEdit uses decimals. ArcGIS marker sizes are device-independent pixels.

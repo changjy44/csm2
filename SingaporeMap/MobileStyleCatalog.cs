@@ -11,6 +11,15 @@ namespace SingaporeMap.Store;
 internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult> symbols,
     IReadOnlyDictionary<string, string> labels)
 {
+    private const string PointClass = "3";
+
+    public PointPreset[][] PointRows { get; } = symbols.SelectMany(group => group)
+        .Where(entry => entry.SymbolClass == PointClass)
+        .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(entry => entry.Category, StringComparer.OrdinalIgnoreCase)
+        .Select(entry => new PointPreset(entry))
+        .Chunk(3).ToArray();
+
     public static async Task<MobileStyleCatalog> OpenAsync(string path)
     {
         var style = await SymbolStyle.OpenAsync(path);
@@ -35,7 +44,7 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         // A name can occur in several mobile style classes.
         var (symbolClass, fallback) = geometry switch
         {
-            MapPoint => ("3", "Triangle 1"),
+            MapPoint => (PointClass, "Triangle 1"),
             Polyline => ("4", "Line with 1 Marker"),
             Polygon => ("5", "Extent Hollow"),
             _ => throw new NotSupportedException($"Unsupported store geometry {geometry.GetType().Name}.")

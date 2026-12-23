@@ -201,8 +201,8 @@ public sealed class GraphicSelection : BindableBase
         // finished so every pointer location uses the same screen coordinates.
         if (Selected?.Geometry is MapPoint && Selected.Symbol is SimpleMarkerSymbol or MultilayerPointSymbol)
         {
-            if (PointStyle?.Symbol != Selected.Symbol)
-                PointStyle = new PointStyleViewModel(Selected.Symbol);
+            if (PointStyle?.Graphic != Selected)
+                PointStyle = new PointStyleViewModel(Selected);
         }
         else PointStyle = null;
     }

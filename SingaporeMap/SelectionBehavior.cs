@@ -14,11 +14,22 @@ public sealed class SelectionBehavior : Behavior<MapView>
 {
     public static readonly DependencyProperty PointSizeProperty = DependencyProperty.Register(
         nameof(PointSize), typeof(decimal), typeof(SelectionBehavior),
-        new PropertyMetadata(0m, (sender, _) =>
-        {
-            var behavior = (SelectionBehavior)sender;
-            if (behavior.frame != null && behavior.active == null) behavior.RefreshFrame();
-        }));
+        new PropertyMetadata(0m, RefreshPointFrame));
+
+    public static readonly DependencyProperty PointSymbolProperty = DependencyProperty.Register(
+        nameof(PointSymbol), typeof(Symbol), typeof(SelectionBehavior), new PropertyMetadata(null, RefreshPointFrame));
+
+    public Symbol? PointSymbol
+    {
+        get => (Symbol?)GetValue(PointSymbolProperty);
+        set => SetValue(PointSymbolProperty, value);
+    }
+
+    private static void RefreshPointFrame(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        var behavior = (SelectionBehavior)sender;
+        if (behavior.frame != null && behavior.active == null) behavior.RefreshFrame();
+    }
 
     public decimal PointSize
     {
