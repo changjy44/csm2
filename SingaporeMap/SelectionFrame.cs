@@ -107,15 +107,26 @@ internal sealed class SelectionFrame : Adorner
                 right = new Vector(Math.Cos(angle), Math.Sin(angle)) * (layout.Width / 2 + text.HaloWidth + (padded ? 4 : 0));
                 down = new Vector(-Math.Sin(angle), Math.Cos(angle)) * (layout.Height / 2 + text.HaloWidth + (padded ? 3 : 0));
             }
-            else if (graphic.Symbol is SimpleMarkerSymbol marker)
+            else
             {
-                var half = marker.Size / 2 + (padded ? 6 : 0);
-                var angle = !padded && marker.Style == SimpleMarkerSymbolStyle.Circle ? 0 : marker.Angle * Math.PI / 180;
+                double size, degrees;
+                if (graphic.Symbol is SimpleMarkerSymbol marker)
+                {
+                    size = marker.Size;
+                    degrees = !padded && marker.Style == SimpleMarkerSymbolStyle.Circle ? 0 : marker.Angle;
+                }
+                else if (graphic.Symbol is MultilayerPointSymbol multi)
+                {
+                    size = multi.Size;
+                    degrees = -multi.Angle;
+                }
+                else return;
+                var half = size / 2 + (padded ? 6 : 0);
+                var angle = degrees * Math.PI / 180;
                 right = new Vector(Math.Cos(angle), Math.Sin(angle)) * half;
                 down = new Vector(-Math.Sin(angle), Math.Cos(angle)) * half;
                 count = 4;
             }
-            else return;
         }
         else
         {

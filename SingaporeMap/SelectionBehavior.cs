@@ -196,7 +196,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         else if (gesture.Dragging && AssociatedObject.ScreenToLocation(gesture.Current) is { } point)
         {
             if (gesture.Handle is not { } handle) selection.Move(point);
-            else if (selection.Selected?.Symbol is SimpleMarkerSymbol)
+            else if (selection.Selected?.Symbol is SimpleMarkerSymbol or MultilayerPointSymbol)
             {
                 // Project onto the selected diagonal, keeping the opposite corner fixed.
                 var diagonal = gesture.Diagonal;

@@ -39,9 +39,9 @@ MainWindow is XAML only. DevExpress EventToCommand connects Loaded and Closed to
 
 StoreReader retains GraphicStyles on each intermediate geometry. StoreSymbols uses BasicStyles for colors, line widths, marker sizes, text and rotation. The converter interprets ColorCode as OLE_COLOR (low byte red, next green, next blue) and treats sizes and widths as typographic points, converted to Runtime DIPs at 96/72. A point with nonblank BasicStyles.Text gets a single centered TextSymbol. Unstyled records retain the previous defaults.
 
-The supplied Style fields are null. SymbolStyles.Name and Category select the named presets. Hollow uses a transparent interior, Arrow at End uses the native end marker, and Square 2 uses a solid square. IDs, categories, names and Objectype are retained as graphic attributes when supplied.
+Keep `MobileStyles.stylx` beside `store.json` in the solution folder. Both are local files ignored by Git and copied to the output on build. A null or absent `SymbolStyles.Name` keeps the basic styling above. Otherwise the app searches the style by trimmed, case-insensitive name within the matching symbol class. Missing or incompatible names use **Triangle 1** for points, **Line with 1 Marker** for lines, **Extent Hollow** for polygons and **Title (Serif)** for text.
 
-The export omits the Engine symbol library definitions. Country 1 uses Times New Roman with a white halo for contrast. 10% Crosshatch uses two diagonal hatch layers spaced 12 DIPs apart, each with 0.6 DIP strokes. Unknown presets use basic styling. Black source strokes may be hard to see on the Dark map.
+ArcGIS Runtime loads point, line and polygon symbols directly. Runtime 200.8.3 omits text from style searches, so the app reads text definitions from the same file through Windows SQLite in read-only mode. Labels preserve store text and centered placement, with font, size, color and halo from the style. Advanced text effects such as callouts are not reproduced.
 
 ## Adding points and labels
 

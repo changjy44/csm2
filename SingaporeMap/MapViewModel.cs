@@ -57,7 +57,9 @@ public sealed class MapViewModel : ViewModelBase, IDisposable
 
             var items = await StoreReader.ReadAsync(Path.Combine(AppContext.BaseDirectory, "store.json"));
             if (disposed) return;
-            var overlay = StoreGraphics.CreateOverlay(items);
+            var overlay = await StoreGraphics.CreateOverlayAsync(items,
+                Path.Combine(AppContext.BaseDirectory, "MobileStyles.stylx"));
+            if (disposed) return;
             var opened = await MobileMapPackage.OpenAsync(path);
             if (disposed)
             {
