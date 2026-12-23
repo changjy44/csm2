@@ -12,6 +12,20 @@ namespace SingaporeMap;
 
 public sealed class SelectionBehavior : Behavior<MapView>
 {
+    public static readonly DependencyProperty PointSizeProperty = DependencyProperty.Register(
+        nameof(PointSize), typeof(decimal), typeof(SelectionBehavior),
+        new PropertyMetadata(0m, (sender, _) =>
+        {
+            var behavior = (SelectionBehavior)sender;
+            if (behavior.frame != null && behavior.active == null) behavior.RefreshFrame();
+        }));
+
+    public decimal PointSize
+    {
+        get => (decimal)GetValue(PointSizeProperty);
+        set => SetValue(PointSizeProperty, value);
+    }
+
     public static readonly DependencyProperty SelectionProperty = DependencyProperty.Register(
         nameof(Selection), typeof(GraphicSelection), typeof(SelectionBehavior),
         new PropertyMetadata(null, (sender, _) => ((SelectionBehavior)sender).ResetFrame()));

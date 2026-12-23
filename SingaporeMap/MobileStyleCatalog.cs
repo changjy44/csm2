@@ -43,6 +43,9 @@ internal sealed class MobileStyleCatalog(ILookup<string, SymbolStyleSearchResult
         var entry = symbols[name].Concat(symbols[fallback]).FirstOrDefault(s => s.SymbolClass == symbolClass)
             ?? throw new InvalidDataException($"MobileStyles.stylx has no compatible symbol for '{name}' or '{fallback}'.");
         // Keep symbols independent so rotating or resizing one graphic cannot edit a peer.
-        return await entry.GetSymbolAsync();
+        var symbol = await entry.GetSymbolAsync();
+        if (symbol is MultilayerPointSymbol point && styles.BasicStyles?.BasicFillStyles?.Size is double size && size > 0)
+            point.Size = size * StoreSymbols.DipsPerPoint;
+        return symbol;
     }
 }

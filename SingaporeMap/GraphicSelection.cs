@@ -1,19 +1,25 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Geometry;
 using Esri.ArcGISRuntime.Symbology;
 using Esri.ArcGISRuntime.UI;
 
 namespace SingaporeMap;
 
-public sealed class GraphicSelection
+public sealed class GraphicSelection : BindableBase
 {
     // A box selection is move-only even when just one graphic was enclosed.
     private readonly List<Graphic> group = new();
     private readonly List<(Graphic Graphic, Geometry Original, MapPoint Anchor)> groupDrag = new();
     public IReadOnlyList<Graphic> Group => group;
     public Graphic? Selected { get; private set; }
+    public PointStyleViewModel? PointStyle
+    {
+        get => GetValue<PointStyleViewModel?>();
+        private set => SetValue(value);
+    }
     private Geometry? original;
     private MapPoint? anchor;
     private double? originalSize;
@@ -67,7 +73,7 @@ public sealed class GraphicSelection
             }
             return;
         }
-        Clear();
+        ClearSelection();
         if (hit?.Geometry is not { } geometry) return;
         anchor = InReference(location, geometry.SpatialReference);
         original = geometry;
@@ -124,12 +130,7 @@ public sealed class GraphicSelection
         if (Selected?.Geometry is not { } geometry || Selected.Symbol is TextSymbol) return;
         original = geometry;
         anchor = InReference(location, geometry.SpatialReference);
-        originalSize = Selected.Symbol switch
-        {
-            SimpleMarkerSymbol marker => marker.Size,
-            MultilayerPointSymbol point => point.Size,
-            _ => null
-        };
+        originalSize = PointStyle?.SizeInDips;
         resizeFrame = CurrentFrame;
         if (resizeFrame != null) anchor = resizeFrame.ToLocal(anchor);
     }
@@ -173,18 +174,12 @@ public sealed class GraphicSelection
 
     public void ResizeMarker(double sizeDelta, Func<double, MapPoint?> shiftedCenter)
     {
-        if (Selected == null || originalSize is not double size ||
+        if (Selected == null || PointStyle == null || originalSize is not double size ||
             original is not MapPoint point) return;
-        var newSize = Math.Max(4, size + sizeDelta);
+        var newSize = PointStyleViewModel.RoundSizeInDips(Math.Max(4, size + sizeDelta));
         if (shiftedCenter((newSize - size) / 2) is not { } center) return;
-        SetMarkerSize(newSize);
+        PointStyle.SizeInDips = newSize;
         Selected.Geometry = InReference(center, point.SpatialReference);
-    }
-
-    private void SetMarkerSize(double size)
-    {
-        if (Selected?.Symbol is SimpleMarkerSymbol marker) marker.Size = size;
-        else if (Selected?.Symbol is MultilayerPointSymbol point) point.Size = size;
     }
 
     public void End(bool cancel = false)
@@ -194,16 +189,31 @@ public sealed class GraphicSelection
         groupDrag.Clear();
         if (cancel && originalAngle != null) Rotate(0);
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
-        if (cancel && originalSize is double size) SetMarkerSize(size);
+        if (cancel && originalSize is double size && PointStyle != null) PointStyle.SizeInDips = size;
         rotationCenter = null;
         originalAngle = null;
         resizeFrame = null;
         originalSize = null;
         original = null;
         anchor = null;
+
+        // Docking the editor changes the map viewport. Wait until the drag is
+        // finished so every pointer location uses the same screen coordinates.
+        if (Selected?.Geometry is MapPoint && Selected.Symbol is SimpleMarkerSymbol or MultilayerPointSymbol)
+        {
+            if (PointStyle?.Symbol != Selected.Symbol)
+                PointStyle = new PointStyleViewModel(Selected.Symbol);
+        }
+        else PointStyle = null;
     }
 
     public void Clear()
+    {
+        ClearSelection();
+        PointStyle = null;
+    }
+
+    private void ClearSelection()
     {
         End(cancel: true);
         foreach (var graphic in group) graphic.IsSelected = false;

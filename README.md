@@ -79,6 +79,12 @@ Choose **Select** and click an imported graphic or a drawing to highlight it. Dr
 
 Moves last for the session and leave store.json unchanged. **Undo** still removes the most recent drawing. It does not reverse moves.
 
+### Editing point styles
+
+In **Select** mode, click a point marker to open **Point style** on the left. Size uses typographic points, matching `BasicFillStyles.Size` in `store.json`. A positive store size overrides the mobile marker's default size. Resizing with a corner handle updates the field too.
+
+Size is rounded to two decimal places. Click the color swatch to choose a preset or open **More Colors** to pick from a gradient. The marker updates when you choose a color. Changes last for this session and leave the store and mobile style files unchanged. Text, other shapes and box selections have no style panel.
+
 ### Selecting multiple graphics
 
 In **Select** mode, drag from empty map space in any direction. Release to select the graphics fully enclosed by the rectangle. A dotted box surrounds the selection. Drag any highlighted graphic to move the group together.

@@ -12,8 +12,9 @@ internal static class StoreSymbols
         ? Color.FromArgb(c & 255, (c >> 8) & 255, (c >> 16) & 255)
         : fallback;
 
+    internal const double DipsPerPoint = 96.0 / 72;
     private static double Dips(double? points, double fallback) =>
-        points is > 0 ? points.Value * 96 / 72 : fallback;
+        points is > 0 ? points.Value * DipsPerPoint : fallback;
 
     public static Symbol Create(Geometry geometry, GraphicStyles? styles)
     {
