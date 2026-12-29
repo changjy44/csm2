@@ -11,11 +11,22 @@ namespace SingaporeMap;
 public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
 {
     internal Graphic Graphic { get; } = graphic;
+    internal UndoHistory? History { get; init; }
+
+    // Pass no property for a one-off change which should always be its own undo step.
+    protected void BeforeEdit(string? property = null) => History?.RecordStyle(Graphic, property);
+
     // Gallery entries are shared. Keep the applied preset with the graphic across selections.
     private static readonly ConditionalWeakTable<Graphic, SymbolPreset> presets = new();
 
     internal static void RememberPreset(Graphic graphic, SymbolPreset preset) =>
         presets.AddOrUpdate(graphic, preset);
+
+    internal static void RestorePreset(Graphic graphic, SymbolPreset? preset)
+    {
+        if (preset == null) presets.Remove(graphic);
+        else RememberPreset(graphic, preset);
+    }
 
     internal static SymbolPreset? PresetFor(Graphic graphic) =>
         presets.TryGetValue(graphic, out var preset) ? preset : null;
@@ -43,8 +54,9 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
         set
         {
             value = RoundPoints(value);
-            if (value >= MinimumSize && value != Size)
-                SizeInDips = (double)value * StoreSymbols.DipsPerPoint;
+            if (value < MinimumSize || value == Size) return;
+            BeforeEdit(nameof(Size));
+            SizeInDips = (double)value * StoreSymbols.DipsPerPoint;
         }
     }
 
@@ -64,6 +76,7 @@ public abstract class GraphicStyleViewModel(Graphic graphic) : BindableBase
         set
         {
             if (value == Swatch) return;
+            BeforeEdit(nameof(Swatch));
             var color = SymbolColor;
             SymbolColor = Color.FromArgb(color.A == 0 ? 255 : color.A, value.R, value.G, value.B);
             RaisePropertyChanged(nameof(Swatch));

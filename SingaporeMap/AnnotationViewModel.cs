@@ -18,7 +18,8 @@ public sealed class AnnotationViewModel : ViewModelBase
 {
     private enum Tool { Browse, Point, EnterText, Text, Polyline, Freehand, Circle, Polygon, Ellipse, Select }
 
-    private readonly GraphicSelection selection = new();
+    private readonly UndoHistory history = new();
+    private readonly GraphicSelection selection;
     public GraphicSelection? Selection => Mode == Tool.Select ? selection : null;
     public DelegateCommand SelectCommand { get; }
 
@@ -41,6 +42,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
     public AnnotationViewModel()
     {
+        selection = new GraphicSelection(history);
         SelectCommand = new DelegateCommand(() => Mode = Tool.Select);
         AddPointCommand = new DelegateCommand(() => Mode = Tool.Point);
         AddTextCommand = new DelegateCommand(() => Mode = Tool.EnterText);
@@ -61,9 +63,12 @@ public sealed class AnnotationViewModel : ViewModelBase
         PlaceCommand = new DelegateCommand<MapPoint>(Place);
         UndoCommand = new DelegateCommand(() =>
         {
-            Overlay.Graphics.RemoveAt(Overlay.Graphics.Count - 1);
-            Reset();
-        }, () => Overlay.Graphics.Count > 0);
+            // Finish or cancel a drag before undoing anything else.
+            if (selection.IsDragging) return;
+            history.Undo();
+            selection.Refresh();
+        }, () => history.CanUndo && Mode is (Tool.Browse or Tool.Select));
+        history.Changed += (_, _) => UndoCommand.RaiseCanExecuteChanged();
     }
 
     private Tool mode;
@@ -82,6 +87,7 @@ public sealed class AnnotationViewModel : ViewModelBase
             RaisePropertyChanged(nameof(IsDrawingCircle));
             RaisePropertyChanged(nameof(Instruction));
             ConfirmCommand.RaiseCanExecuteChanged();
+            UndoCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -114,13 +120,16 @@ public sealed class AnnotationViewModel : ViewModelBase
         }
     }
 
+    private void AddGraphic(Geometry geometry, GraphicStyles? style = null) =>
+        history.Add(Overlay, new Graphic(geometry, StoreSymbols.Create(geometry, style)));
+
     private void Place(MapPoint? location)
     {
         if (Mode is not (Tool.Point or Tool.Text) || location == null) return;
         var style = Mode == Tool.Text
             ? new GraphicStyles(new BasicStyles(null, null, Label.Trim(), 9), null)
             : null;
-        Overlay.Graphics.Add(new Graphic(location, StoreSymbols.Create(location, style)));
+        AddGraphic(location, style);
         Reset();
     }
 
@@ -136,7 +145,7 @@ public sealed class AnnotationViewModel : ViewModelBase
 
         // Use the click location even if no mouse-move event arrived at that position.
         if (Circle.Update(point) is not { } polygon) return;
-        Overlay.Graphics.Add(new Graphic(polygon, StoreSymbols.Create(polygon, null)));
+        AddGraphic(polygon);
         Reset();
     }
 
@@ -148,7 +157,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     {
         Geometry? geometry = Mode == Tool.Polygon ? Sketch.CreatePolygon() : Sketch.CompletedLine;
         if (geometry != null)
-            Overlay.Graphics.Add(new Graphic(geometry, StoreSymbols.Create(geometry, null)));
+            AddGraphic(geometry);
     }
 
     public void FinishStroke()
@@ -156,7 +165,6 @@ public sealed class AnnotationViewModel : ViewModelBase
         if (!IsFreehand) return;
         CommitSketch();
         Sketch.Clear();
-        UndoCommand.RaiseCanExecuteChanged();
     }
 
     public void BeginDrag(MapPoint point)
@@ -178,7 +186,7 @@ public sealed class AnnotationViewModel : ViewModelBase
         var polygon = Ellipse.Update(point);
         if (!final) return;
         if (polygon != null)
-            Overlay.Graphics.Add(new Graphic(polygon, StoreSymbols.Create(polygon, null)));
+            AddGraphic(polygon);
         Reset();
     }
 
@@ -190,6 +198,5 @@ public sealed class AnnotationViewModel : ViewModelBase
         Sketch.Clear();
         Mode = Tool.Browse;
         Label = string.Empty;
-        UndoCommand.RaiseCanExecuteChanged();
     }
 }

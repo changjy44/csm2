@@ -19,6 +19,7 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
     private void ApplyPreset(PolygonPreset preset)
     {
         if (preset?.Ready != true) return;
+        BeforeEdit();
         Graphic.Symbol = preset.CreateSymbol();
         SelectedPreset = preset;
         RaisePropertyChanged(nameof(Size));
@@ -64,6 +65,7 @@ public sealed class PolygonStyleViewModel : GraphicStyleViewModel
         set
         {
             if (value == FillSwatch) return;
+            BeforeEdit(nameof(FillSwatch));
             var original = CurrentFill;
             var color = Color.FromArgb(original.A == 0 ? 255 : original.A, value.R, value.G, value.B);
             PolygonColors.SetFillColor(Symbol, color);

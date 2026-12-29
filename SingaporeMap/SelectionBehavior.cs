@@ -42,6 +42,8 @@ public sealed class SelectionBehavior : Behavior<MapView>
         {
             var behavior = (SelectionBehavior)sender;
             behavior.ResetFrame();
+            if (args.OldValue is GraphicSelection previous) previous.Refreshed -= behavior.ViewChanged;
+            if (args.NewValue is GraphicSelection current) current.Refreshed += behavior.ViewChanged;
             behavior.ListenForKeys(args.NewValue != null);
         }));
 
@@ -78,14 +80,38 @@ public sealed class SelectionBehavior : Behavior<MapView>
         }
     }
 
+    public static readonly DependencyProperty UndoCommandProperty = DependencyProperty.Register(
+        nameof(UndoCommand), typeof(ICommand), typeof(SelectionBehavior));
+
+    public ICommand? UndoCommand
+    {
+        get => (ICommand?)GetValue(UndoCommandProperty);
+        set => SetValue(UndoCommandProperty, value);
+    }
+
     private Window? window;
 
     // Listen on the window because focus may be on a toolbar button or preset tile.
     private void ListenForKeys(bool listen)
     {
-        if (window != null) window.KeyDown -= KeyPressed;
+        if (window != null)
+        {
+            window.KeyDown -= KeyPressed;
+            window.PreviewKeyDown -= PreviewKey;
+        }
         window = listen && AssociatedObject != null ? Window.GetWindow(AssociatedObject) : null;
-        if (window != null) window.KeyDown += KeyPressed;
+        if (window == null) return;
+        window.KeyDown += KeyPressed;
+        window.PreviewKeyDown += PreviewKey;
+    }
+
+    // Style fields would otherwise consume Ctrl+Z for their own separate text history.
+    private void PreviewKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Z || Keyboard.Modifiers != ModifierKeys.Control ||
+            e.InputSource != PresentationSource.FromVisual(AssociatedObject)) return;
+        e.Handled = true;
+        if (UndoCommand?.CanExecute(null) == true) UndoCommand.Execute(null);
     }
 
     private void KeyPressed(object sender, KeyEventArgs e)
@@ -191,7 +217,8 @@ public sealed class SelectionBehavior : Behavior<MapView>
             }
             var hits = await view.IdentifyGraphicsOverlaysAsync(position, 6, false);
             if (active != gesture) return;
-            var candidates = hits.SelectMany(result => result.Graphics).ToList();
+            var candidates = hits.SelectMany(result => result.Graphics)
+                .Where(g => g.GraphicsOverlay != null).ToList(); // Undo may have removed one meanwhile.
             var hit = candidates.FirstOrDefault(g => selection.Group.Contains(g)) ?? candidates.FirstOrDefault();
             gesture.BoxSelecting = hit == null;
             selection.Begin(hit, origin);

@@ -21,6 +21,7 @@ public sealed class PointStyleViewModel : GraphicStyleViewModel
     private void ApplyPreset(PointPreset preset)
     {
         if (preset?.Ready != true) return;
+        BeforeEdit();
         var marker = preset.CreateSymbol();
         Graphic.Symbol = marker;
         color = marker.Color;

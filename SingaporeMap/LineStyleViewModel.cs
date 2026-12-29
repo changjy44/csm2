@@ -17,6 +17,7 @@ public sealed class LineStyleViewModel : GraphicStyleViewModel
     private void ApplyPreset(LinePreset preset)
     {
         if (preset?.Ready != true) return;
+        BeforeEdit();
         Graphic.Symbol = preset.CreateSymbol();
         SelectedPreset = preset;
         RaisePropertyChanged(nameof(Size));

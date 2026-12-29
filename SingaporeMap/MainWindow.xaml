@@ -172,6 +172,7 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="Escape" Command="{Binding Annotations.CancelCommand}" />
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding Annotations.UndoCommand}" />
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
     </Window.InputBindings>
     <Grid>
@@ -247,7 +248,7 @@
                             <dx:SimpleButton Content="Draw polygon" Command="{Binding Annotations.DrawPolygonCommand}"
                                 Height="32" Width="112" Margin="0,0,8,0" />
                             <dx:SimpleButton Content="Undo" Command="{Binding Annotations.UndoCommand}"
-                                ToolTip="Remove the last annotation"
+                                ToolTip="Undo the last action (Ctrl+Z)"
                                 Height="32" Width="68" />
                         </StackPanel>
                     </Viewbox>
@@ -266,6 +267,19 @@
                                         <Setter Property="Content" Value="Cancel"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsFreehand}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </dx:SimpleButton.Style>
+                    </dx:SimpleButton>
+                    <dx:SimpleButton DockPanel.Dock="Right" Content="Undo" Command="{Binding UndoCommand}"
+                        ToolTip="Undo the last action (Ctrl+Z)"
+                        Padding="12,4" VerticalAlignment="Center" Margin="12,6,0,6">
+                        <dx:SimpleButton.Style>
+                            <Style TargetType="dx:SimpleButton">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Selection}" Value="{x:Null}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -358,6 +372,7 @@
                 <esri:MapView Map="{Binding SelectedMap, Mode=OneWay}" GraphicsOverlays="{Binding Overlays, Mode=OneWay}">
                     <mvvm:Interaction.Behaviors>
                         <local:SelectionBehavior Selection="{Binding Annotations.Selection}"
+                            UndoCommand="{Binding Annotations.UndoCommand}"
                             StyleEditor="{Binding Annotations.Selection.StyleEditor, FallbackValue={x:Null}}" />
                         <local:PolylineInputBehavior Annotations="{Binding Annotations}"
                             UsesDrag="{Binding Annotations.UsesDrag}" />

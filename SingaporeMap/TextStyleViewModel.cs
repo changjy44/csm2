@@ -23,6 +23,7 @@ public sealed class TextStyleViewModel : GraphicStyleViewModel
     private void ApplyPreset(TextPreset preset)
     {
         if (preset == null) return;
+        BeforeEdit();
         var replacement = preset.CreateSymbol(symbol.Text);
         replacement.Angle = symbol.Angle;
         Graphic.Symbol = replacement;
@@ -58,7 +59,11 @@ public sealed class TextStyleViewModel : GraphicStyleViewModel
             if (text == value) return;
             text = value;
             // Keep the label selectable while its replacement is being typed.
-            if (!IsBlank) symbol.Text = text;
+            if (!IsBlank && symbol.Text != text)
+            {
+                BeforeEdit(nameof(Text));
+                symbol.Text = text;
+            }
             RaisePropertyChanged(nameof(Text));
             RaisePropertyChanged(nameof(IsBlank));
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using DevExpress.Mvvm;
 using Esri.ArcGISRuntime.Geometry;
@@ -8,8 +9,14 @@ using Esri.ArcGISRuntime.UI;
 
 namespace SingaporeMap;
 
-public sealed class GraphicSelection : BindableBase
+public sealed class GraphicSelection(UndoHistory history) : BindableBase
 {
+    // State before the current drag. It becomes one undo step when the drag ends.
+    private GraphicState[]? before;
+    private bool edited;
+    public bool IsDragging => before != null;
+    public event EventHandler? Refreshed;
+
     // A box selection is move-only even when just one graphic was enclosed.
     private readonly List<Graphic> group = new();
     private readonly List<(Graphic Graphic, Geometry Original, MapPoint Anchor)> groupDrag = new();
@@ -32,10 +39,10 @@ public sealed class GraphicSelection : BindableBase
     private sealed class Orientation { public double Degrees; }
     private static readonly ConditionalWeakTable<Graphic, Orientation> orientations = new();
 
-    private static double RotationOf(Graphic graphic) =>
+    internal static double RotationOf(Graphic graphic) =>
         orientations.TryGetValue(graphic, out var orientation) ? orientation.Degrees : 0;
 
-    private static void RestoreRotation(Graphic graphic, double degrees) =>
+    internal static void RestoreRotation(Graphic graphic, double degrees) =>
         orientations.GetOrCreateValue(graphic).Degrees = degrees;
 
     internal sealed record ShapeFrame(Multipart Local, MapPoint Pivot, double Degrees)
@@ -73,6 +80,7 @@ public sealed class GraphicSelection : BindableBase
         if (hit != null && group.Contains(hit))
         {
             End();
+            before = group.Select(g => GraphicState.Capture(g, includeSymbol: false)).ToArray();
             foreach (var graphic in group)
             {
                 if (graphic.Geometry is { } shape)
@@ -84,12 +92,14 @@ public sealed class GraphicSelection : BindableBase
         if (hit?.Geometry is not { } geometry) return;
         anchor = InReference(location, geometry.SpatialReference);
         original = geometry;
+        before = [GraphicState.Capture(hit, includeSymbol: false)];
         Selected = hit;
         hit.IsSelected = true;
     }
 
     public void Move(MapPoint location)
     {
+        edited = true;
         foreach (var (graphic, shape, start) in groupDrag)
         {
             var target = InReference(location, shape.SpatialReference);
@@ -104,6 +114,7 @@ public sealed class GraphicSelection : BindableBase
     public void BeginRotation()
     {
         original = Selected?.Geometry;
+        if (Selected != null) before = [GraphicState.Capture(Selected)];
         if (Selected?.Symbol is MarkerSymbol marker)
             originalAngle = marker.Angle;
         else if (Selected?.Symbol is MultilayerPointSymbol point)
@@ -118,6 +129,7 @@ public sealed class GraphicSelection : BindableBase
     public void Rotate(double clockwiseDegrees)
     {
         if (Selected == null || original == null || originalAngle is not double start) return;
+        edited |= clockwiseDegrees != 0;
         var angle = (start + clockwiseDegrees) % 360;
         if (Selected.Symbol is MarkerSymbol marker)
             marker.Angle = angle;
@@ -136,6 +148,7 @@ public sealed class GraphicSelection : BindableBase
     {
         if (Selected?.Geometry is not { } geometry || Selected.Symbol is TextSymbol) return;
         original = geometry;
+        before = [GraphicState.Capture(Selected)];
         anchor = InReference(location, geometry.SpatialReference);
         originalSize = PointStyle?.SizeInDips;
         resizeFrame = CurrentFrame;
@@ -146,6 +159,7 @@ public sealed class GraphicSelection : BindableBase
     public void ResizeShape(MapPoint location, int x, int y)
     {
         if (Selected == null || resizeFrame == null || anchor == null) return;
+        edited = true;
         var shape = resizeFrame.Local;
         var bounds = shape.Extent;
         var current = resizeFrame.ToLocal(InReference(location, shape.SpatialReference));
@@ -185,6 +199,7 @@ public sealed class GraphicSelection : BindableBase
             original is not MapPoint point) return;
         var newSize = GraphicStyleViewModel.RoundSizeInDips(Math.Max(4, size + sizeDelta));
         if (shiftedCenter((newSize - size) / 2) is not { } center) return;
+        edited = true;
         PointStyle.SizeInDips = newSize;
         Selected.Geometry = InReference(center, point.SpatialReference);
     }
@@ -197,6 +212,9 @@ public sealed class GraphicSelection : BindableBase
         if (cancel && originalAngle != null) Rotate(0);
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
         if (cancel && originalSize is double size && PointStyle != null) PointStyle.SizeInDips = size;
+        if (!cancel && edited && before != null) history.Record(before);
+        before = null;
+        edited = false;
         rotationCenter = null;
         originalAngle = null;
         resizeFrame = null;
@@ -207,14 +225,24 @@ public sealed class GraphicSelection : BindableBase
         // Docking the editor changes the map viewport. Wait until the drag is
         // finished so every pointer location uses the same screen coordinates.
         if (StyleEditor?.Graphic == Selected) return;
-        StyleEditor = (Selected?.Geometry, Selected?.Symbol) switch
-        {
-            (MapPoint, TextSymbol text) => new TextStyleViewModel(Selected, text),
-            (MapPoint, SimpleMarkerSymbol or MultilayerPointSymbol) => new PointStyleViewModel(Selected),
-            (Polyline, LineSymbol or MultilayerPolylineSymbol) => new LineStyleViewModel(Selected),
-            (Polygon, SimpleFillSymbol or MultilayerPolygonSymbol) => new PolygonStyleViewModel(Selected),
-            _ => null
-        };
+        StyleEditor = CreateEditor();
+    }
+
+    private GraphicStyleViewModel? CreateEditor() => (Selected?.Geometry, Selected?.Symbol) switch
+    {
+        (MapPoint, TextSymbol text) => new TextStyleViewModel(Selected, text) { History = history },
+        (MapPoint, SimpleMarkerSymbol or MultilayerPointSymbol) => new PointStyleViewModel(Selected) { History = history },
+        (Polyline, LineSymbol or MultilayerPolylineSymbol) => new LineStyleViewModel(Selected) { History = history },
+        (Polygon, SimpleFillSymbol or MultilayerPolygonSymbol) => new PolygonStyleViewModel(Selected) { History = history },
+        _ => null
+    };
+
+    // Undo changes graphics behind the editor's back and may remove a selected drawing.
+    public void Refresh()
+    {
+        if (Selected is { GraphicsOverlay: null } || group.Any(g => g.GraphicsOverlay == null)) Clear();
+        else if (Selected != null) StyleEditor = CreateEditor();
+        Refreshed?.Invoke(this, EventArgs.Empty);
     }
 
     public void Clear()
@@ -229,8 +257,7 @@ public sealed class GraphicSelection : BindableBase
         if (doomed.Length == 0) return false;
         // Deselect first so an unfinished drag is cancelled and the style editor closes.
         Clear();
-        // Imported graphics and drawings live in different overlays.
-        foreach (var graphic in doomed) graphic.GraphicsOverlay?.Graphics.Remove(graphic);
+        history.Delete(doomed);
         return true;
     }
 

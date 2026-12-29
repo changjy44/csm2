@@ -35,7 +35,7 @@ The project includes `local.json` in build and publish output when the file exis
 
 Each entry in `local.json` stores a structured `Geometry` object alongside `GraphicStyles`. The `Type` field identifies each geometry and curve segment. On reload, the app rebuilds symbols from presets and editable style fields. Color codes retain the original OLE_COLOR flags and use 0x02000000 for new colors. A separate optional alpha value preserves fill transparency. The reader still accepts older XML-based files.
 
-The snapshot includes edited store graphics and completed drawings. Unfinished sketches and selection handles are excluded. Rotations remain in the geometry or symbol angle. On reload, all graphics use the store overlay and default drawing order. Selection frames reset and **Undo** applies only to drawings added during the current session. Saving replaces the previous snapshot only after the new file is written. The original `store.json`, map package and mobile style file stay unchanged.
+The snapshot includes edited store graphics and completed drawings. Unfinished sketches and selection handles are excluded. Rotations remain in the geometry or symbol angle. On reload, all graphics use the store overlay and default drawing order. Selection frames reset and **Undo** covers only actions from the current session. Saving replaces the previous snapshot only after the new file is written. The original `store.json`, map package and mobile style file stay unchanged.
 
 Startup uses `local.json` if it contains graphics. A missing file, blank file or empty `DataElements` collection loads `store.json`. If a snapshot is malformed, the app reports the error so you can keep the file for recovery. To reopen the original store, rename the local file and restart the app.
 
@@ -61,9 +61,15 @@ Keep `MobileStyles.stylx` beside `store.json` in the solution folder. Both are l
 
 ArcGIS Runtime loads point, line and polygon symbols directly. Runtime 200.8.3 omits text from style searches, so the app reads text definitions from the same file through Windows SQLite in read-only mode. Labels preserve store text and centered placement, with font, size, color and halo from the style. Advanced text effects such as callouts are not reproduced.
 
+## Undo
+
+Click **Undo** or press **Ctrl+Z** to reverse the previous action. Repeat it to step further back. It covers adding, deleting, moving, resizing and rotating graphics, and style changes including presets, sizes, colors and label text. An action on several graphics is reversed in one step.
+
+Quick successive edits to the same style field, such as typing a label, count as one step. Pause for a second to start a new one. Undo is available while browsing and in **Select** mode, but not during a sketch. Saving keeps the history. Closing the app clears it. There is no redo.
+
 ## Adding points and labels
 
-Select **Add point** and click the map once. For a label, select **Add text**, enter the text, press Enter or select **Choose location**, then click the map. Escape or **Cancel** abandons the current placement. **Undo** removes the most recent addition.
+Select **Add point** and click the map once. For a label, select **Add text**, enter the text, press Enter or select **Choose location**, then click the map. Escape or **Cancel** abandons the current placement. **Undo** reverses the most recent action.
 
 AnnotationViewModel manages a separate in-memory overlay. Its graphics stay visible across Day and Dark map changes and can be saved before closing. These actions leave store.json unchanged.
 
@@ -71,7 +77,7 @@ AnnotationViewModel manages a separate in-memory overlay. Its graphics stay visi
 
 Select **Add polyline**. Left-click to set the first vertex and each subsequent vertex. The dashed segment follows the mouse while solid segments show the fixed path. Right-click finishes at the last left-clicked vertex. Fewer than two distinct vertices produce no line.
 
-**Esc** or **Cancel** discards the entire active sketch and returns to browsing. Select **Add polyline** again to start fresh. **Undo** removes a completed polyline as one annotation. Use **Save** to keep completed polylines.
+**Esc** or **Cancel** discards the entire active sketch and returns to browsing. Select **Add polyline** again to start fresh. **Undo** removes a completed polyline in one step. Use **Save** to keep completed polylines.
 
 ## Drawing freehand
 
@@ -85,7 +91,7 @@ Select **Draw circle**, then left-click the center. Move the pointer to preview 
 
 Select **Draw polygon** and left-click to add corners. The first click starts a dashed line to the pointer. After the second click, a translucent preview includes the pointer and closes back to the first vertex. Solid edges connect fixed vertices.
 
-Right-click to close the polygon using only left-clicked vertices. A polygon needs at least three corners enclosing an area. **Esc** discards the current sketch. **Undo** removes the last completed annotation. Use **Save** to keep completed polygons.
+Right-click to close the polygon using only left-clicked vertices. A polygon needs at least three corners enclosing an area. **Esc** discards the current sketch. **Undo** removes a completed polygon in one step. Use **Save** to keep completed polygons.
 
 ## Drawing ellipses
 
@@ -95,11 +101,11 @@ Select **Draw ellipse**. Hold the left mouse button and drag from one corner of 
 
 Choose **Select** and click an imported graphic or a drawing to highlight it. Drag from the graphic to move it and release to keep its new position. Click empty map space to clear the highlight. **Esc** or **Done** exits selection mode. Escape during a drag restores the position from before the drag.
 
-Save to keep moved positions. **Undo** still removes the most recent drawing. It does not reverse moves.
+Save to keep moved positions. **Undo** returns graphics to where they were before the drag.
 
 ### Deleting graphics
 
-In **Select** mode, click a graphic or box-select several, then press **Delete**. This removes imported graphics and drawings alike. While you are typing in a style field, the key edits the text instead. Click the graphic again to return to the map. **Undo** does not restore deleted graphics.
+In **Select** mode, click a graphic or box-select several, then press **Delete**. This removes imported graphics and drawings alike. While you are typing in a style field, the key edits the text instead. Click the graphic again to return to the map. **Undo** restores everything removed by one press, in its original drawing order.
 
 Use **Save** to keep deletions. If you delete every graphic and save, the next startup loads `store.json` because the snapshot is empty.
 
@@ -151,4 +157,4 @@ In **Select** mode, click a graphic to display its dotted bounding box. Drag a s
 
 Point markers have four corner resize handles. The drag follows the diagonal and preserves the marker proportions. Text can be moved and rotated but has no resize handles.
 
-Release to finish resizing. Press **Esc** during a resize to restore the original size and exit selection mode. **Undo** removes the most recently drawn annotation and does not reverse a resize.
+Release to finish resizing. Press **Esc** during a resize to restore the original size and exit selection mode. **Undo** reverses a completed resize or rotation.
