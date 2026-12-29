@@ -43,7 +43,7 @@ Startup uses `local.json` if it contains graphics. A missing file, blank file or
 
 Click **Save** to include your latest edits, then **Publish** to replace `store.json` with the contents of `local.json`. Publish reads the last saved file and leaves it in place. The app continues to load that file first on startup. A missing, empty or unreadable snapshot leaves the store unchanged.
 
-Published entries contain `GraphicStyles` and an `XmlSerialData` string. For matching geometry at the same position in the existing store, Publish preserves the original XML exactly, including numeric precision and spatial reference metadata. New or changed shapes use ArcGIS 10.8 geometry XML with point arrays for straight parts and segment arrays for curves.
+Published entries contain `GraphicStyles` and an `XmlSerialData` string. For geometry that matches an entry in the existing store, Publish preserves the original XML exactly, even if deletions have shifted its position, including numeric precision and spatial reference metadata. New or changed shapes use ArcGIS 10.8 geometry XML with point arrays for straight parts and segment arrays for curves.
 
 ## Store overlay
 
@@ -96,6 +96,12 @@ Select **Draw ellipse**. Hold the left mouse button and drag from one corner of 
 Choose **Select** and click an imported graphic or a drawing to highlight it. Drag from the graphic to move it and release to keep its new position. Click empty map space to clear the highlight. **Esc** or **Done** exits selection mode. Escape during a drag restores the position from before the drag.
 
 Save to keep moved positions. **Undo** still removes the most recent drawing. It does not reverse moves.
+
+### Deleting graphics
+
+In **Select** mode, click a graphic or box-select several, then press **Delete**. This removes imported graphics and drawings alike. While you are typing in a style field, the key edits the text instead. Click the graphic again to return to the map. **Undo** does not restore deleted graphics.
+
+Use **Save** to keep deletions. If you delete every graphic and save, the next startup loads `store.json` because the snapshot is empty.
 
 ### Editing point styles
 

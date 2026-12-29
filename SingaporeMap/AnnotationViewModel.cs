@@ -93,7 +93,7 @@ public sealed class AnnotationViewModel : ViewModelBase
     public bool IsPlacing => Mode is not (Tool.Browse or Tool.EnterText);
     public string Instruction => Mode switch
     {
-        Tool.Select => "Drag the round handle to rotate. Drag empty space to box-select. Drag a selection to move it. Esc exits.",
+        Tool.Select => "Drag the round handle to rotate. Drag empty space to box-select. Drag a selection to move it. Press Delete to remove it. Esc exits.",
         Tool.Ellipse => "Drag from one corner to the opposite corner. Release to finish the ellipse. Esc to discard.",
         Tool.Circle when Circle.HasCenter => "Move the mouse to set the radius. Left-click to finish or press Esc to cancel.",
         Tool.Circle => "Left-click the center of the circle. Press Esc to cancel.",

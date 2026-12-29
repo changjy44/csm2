@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using DevExpress.Mvvm.UI.Interactivity;
@@ -37,7 +38,12 @@ public sealed class SelectionBehavior : Behavior<MapView>
 
     public static readonly DependencyProperty SelectionProperty = DependencyProperty.Register(
         nameof(Selection), typeof(GraphicSelection), typeof(SelectionBehavior),
-        new PropertyMetadata(null, (sender, _) => ((SelectionBehavior)sender).ResetFrame()));
+        new PropertyMetadata(null, (sender, args) =>
+        {
+            var behavior = (SelectionBehavior)sender;
+            behavior.ResetFrame();
+            behavior.ListenForKeys(args.NewValue != null);
+        }));
 
     public GraphicSelection? Selection
     {
@@ -70,6 +76,29 @@ public sealed class SelectionBehavior : Behavior<MapView>
             Dragging |= Math.Abs(position.X - start.X) >= SystemParameters.MinimumHorizontalDragDistance
                      || Math.Abs(position.Y - start.Y) >= SystemParameters.MinimumVerticalDragDistance;
         }
+    }
+
+    private Window? window;
+
+    // Listen on the window because focus may be on a toolbar button or preset tile.
+    private void ListenForKeys(bool listen)
+    {
+        if (window != null) window.KeyDown -= KeyPressed;
+        window = listen && AssociatedObject != null ? Window.GetWindow(AssociatedObject) : null;
+        if (window != null) window.KeyDown += KeyPressed;
+    }
+
+    private void KeyPressed(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || Selection is not { } selection) return;
+        // Delete edits the text while typing in a style field.
+        if (Keyboard.FocusedElement is TextBoxBase) return;
+        // Ignore keys bubbling up from an open color popup.
+        if (e.InputSource != PresentationSource.FromVisual(AssociatedObject)) return;
+        if (!selection.Delete()) return;
+        e.Handled = true;
+        // Also abandon a pending identify, which could reselect a deleted graphic.
+        ResetFrame();
     }
 
     private Gesture? active;
@@ -116,6 +145,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
     protected override void OnDetaching()
     {
         ResetFrame();
+        ListenForKeys(false);
         AssociatedObject.ViewpointChanged -= ViewChanged;
         AssociatedObject.SizeChanged -= ViewChanged;
         AssociatedObject.PreviewMouseLeftButtonDown -= Press;
@@ -130,6 +160,10 @@ public sealed class SelectionBehavior : Behavior<MapView>
         if (Selection is not { } selection) return;
         e.Handled = true;
         var view = AssociatedObject;
+        // Leave any style field so the Delete key applies to the map selection.
+        // Clear focus first because an emptied size field refuses to give it up.
+        Keyboard.ClearFocus();
+        view.Focus();
         var position = e.GetPosition(view);
         var origin = view.ScreenToLocation(position);
         if (origin == null || !view.CaptureMouse()) return;

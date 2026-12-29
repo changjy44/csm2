@@ -29,13 +29,27 @@ public static class StorePublisher
             return geometry;
         }).ToArray();
 
+        // Prefer the same position. Deleting graphics shifts the rest, so otherwise look for
+        // an unused original that is not already matched at its own position.
+        var used = new bool[originals.Length];
+        bool MatchesAt(int source, int saved) => source < originals.Length && saved < items.Length &&
+            originals[source] is { } original && Matches(original, items[saved]);
+        int FindOriginal(int index)
+        {
+            var found = MatchesAt(index, index) ? index : Enumerable.Range(0, originals.Length)
+                .Where(i => !used[i] && MatchesAt(i, index) && !MatchesAt(i, i))
+                .DefaultIfEmpty(-1).First();
+            if (found >= 0) used[found] = true;
+            return found;
+        }
+
         var elements = items.Select((item, index) =>
         {
             try
             {
                 // Preserve the exact source spelling, precision and optional Engine metadata.
-                var xml = index < originals.Length && originals[index] is { } source && Matches(source, item)
-                    ? previous[index].XmlSerialData : converter.ToXml(item);
+                var original = FindOriginal(index);
+                var xml = original >= 0 ? previous[original].XmlSerialData : converter.ToXml(item);
                 return new StoreReader.Element(null, item.Styles, xml);
             }
             catch (Exception ex)

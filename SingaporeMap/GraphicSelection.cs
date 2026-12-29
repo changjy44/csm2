@@ -223,6 +223,17 @@ public sealed class GraphicSelection : BindableBase
         StyleEditor = null;
     }
 
+    public bool Delete()
+    {
+        Graphic[] doomed = Selected != null ? [Selected] : group.ToArray();
+        if (doomed.Length == 0) return false;
+        // Deselect first so an unfinished drag is cancelled and the style editor closes.
+        Clear();
+        // Imported graphics and drawings live in different overlays.
+        foreach (var graphic in doomed) graphic.GraphicsOverlay?.Graphics.Remove(graphic);
+        return true;
+    }
+
     private void ClearSelection()
     {
         End(cancel: true);
