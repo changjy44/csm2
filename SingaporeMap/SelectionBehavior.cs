@@ -67,6 +67,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         public bool Ready;
         public bool Released;
         public bool BoxSelecting;
+        public bool DoubleClick;
 
         // Screen Y increases downwards, so positive angles turn clockwise.
         public double? Rotation => (Current - Center).LengthSquared < 9 ? null :
@@ -193,7 +194,7 @@ public sealed class SelectionBehavior : Behavior<MapView>
         var position = e.GetPosition(view);
         var origin = view.ScreenToLocation(position);
         if (origin == null || !view.CaptureMouse()) return;
-        var gesture = active = new Gesture(position);
+        var gesture = active = new Gesture(position) { DoubleClick = e.ClickCount == 2 };
         gesture.Update(position);
         try
         {
@@ -293,6 +294,8 @@ public sealed class SelectionBehavior : Behavior<MapView>
         RefreshFrame();
         if (!gesture.Released) return;
         selection.End();
+        // Docking the panel resizes the map, so open it only after the final release.
+        if (gesture is { DoubleClick: true, Dragging: false, Rotating: false }) selection.OpenEditor();
         if (gesture.Rotating) AssociatedObject.ClearValue(FrameworkElement.CursorProperty);
         active = null;
     }

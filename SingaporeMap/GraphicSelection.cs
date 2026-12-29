@@ -27,7 +27,8 @@ public sealed class GraphicSelection(UndoHistory history) : BindableBase
         get => GetValue<GraphicStyleViewModel?>();
         private set => SetValue(value);
     }
-    public PointStyleViewModel? PointStyle => StyleEditor as PointStyleViewModel;
+    // Resizing a marker works whether or not its style panel is open.
+    private PointStyleViewModel? resizedMarker;
     private Geometry? original;
     private MapPoint? anchor;
     private double? originalSize;
@@ -150,7 +151,9 @@ public sealed class GraphicSelection(UndoHistory history) : BindableBase
         original = geometry;
         before = [GraphicState.Capture(Selected)];
         anchor = InReference(location, geometry.SpatialReference);
-        originalSize = PointStyle?.SizeInDips;
+        resizedMarker = StyleEditor as PointStyleViewModel ??
+            (Selected.Symbol is SimpleMarkerSymbol or MultilayerPointSymbol ? new PointStyleViewModel(Selected) : null);
+        originalSize = resizedMarker?.SizeInDips;
         resizeFrame = CurrentFrame;
         if (resizeFrame != null) anchor = resizeFrame.ToLocal(anchor);
     }
@@ -195,12 +198,12 @@ public sealed class GraphicSelection(UndoHistory history) : BindableBase
 
     public void ResizeMarker(double sizeDelta, Func<double, MapPoint?> shiftedCenter)
     {
-        if (Selected == null || PointStyle == null || originalSize is not double size ||
+        if (Selected == null || resizedMarker == null || originalSize is not double size ||
             original is not MapPoint point) return;
         var newSize = GraphicStyleViewModel.RoundSizeInDips(Math.Max(4, size + sizeDelta));
         if (shiftedCenter((newSize - size) / 2) is not { } center) return;
         edited = true;
-        PointStyle.SizeInDips = newSize;
+        resizedMarker.SizeInDips = newSize;
         Selected.Geometry = InReference(center, point.SpatialReference);
     }
 
@@ -211,22 +214,25 @@ public sealed class GraphicSelection(UndoHistory history) : BindableBase
         groupDrag.Clear();
         if (cancel && originalAngle != null) Rotate(0);
         if (cancel && Selected != null && original != null) Selected.Geometry = original;
-        if (cancel && originalSize is double size && PointStyle != null) PointStyle.SizeInDips = size;
+        if (cancel && originalSize is double size && resizedMarker != null) resizedMarker.SizeInDips = size;
         if (!cancel && edited && before != null) history.Record(before);
         before = null;
         edited = false;
         rotationCenter = null;
         originalAngle = null;
         resizeFrame = null;
+        resizedMarker = null;
         originalSize = null;
         original = null;
         anchor = null;
 
-        // Docking the editor changes the map viewport. Wait until the drag is
-        // finished so every pointer location uses the same screen coordinates.
-        if (StyleEditor?.Graphic == Selected) return;
+        // An open panel follows the selection. Closing it changes the map viewport, so wait until
+        // the drag is finished to keep every pointer location in the same screen coordinates.
+        if (StyleEditor == null || StyleEditor.Graphic == Selected) return;
         StyleEditor = CreateEditor();
     }
+
+    public void OpenEditor() => StyleEditor ??= CreateEditor();
 
     private GraphicStyleViewModel? CreateEditor() => (Selected?.Geometry, Selected?.Symbol) switch
     {
@@ -241,7 +247,7 @@ public sealed class GraphicSelection(UndoHistory history) : BindableBase
     public void Refresh()
     {
         if (Selected is { GraphicsOverlay: null } || group.Any(g => g.GraphicsOverlay == null)) Clear();
-        else if (Selected != null) StyleEditor = CreateEditor();
+        else if (StyleEditor != null) StyleEditor = CreateEditor();
         Refreshed?.Invoke(this, EventArgs.Empty);
     }
 

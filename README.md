@@ -109,9 +109,13 @@ In **Select** mode, click a graphic or box-select several, then press **Delete**
 
 Use **Save** to keep deletions. If you delete every graphic and save, the next startup loads `store.json` because the snapshot is empty.
 
+### Opening the style panel
+
+In **Select** mode, double-click a graphic to open its style panel on the left. A single click only selects it. While the panel is open, clicking another graphic switches the panel to that graphic. Click empty map space or press **Esc** to close it.
+
 ### Editing point styles
 
-In **Select** mode, click a point marker to open **Point style** on the left. Size uses typographic points, matching `BasicFillStyles.Size` in `store.json`. A positive store size overrides the mobile marker's default size. Resizing with a corner handle updates the field too.
+In **Select** mode, double-click a point marker to open **Point style** on the left. Size uses typographic points, matching `BasicFillStyles.Size` in `store.json`. A positive store size overrides the mobile marker's default size. Resizing with a corner handle updates the field too.
 
 Scroll through **Presets** to browse the point symbols in `MobileStyles.stylx`. Each tile shows a preview, name and category. Click a tile to replace the selected marker with a fresh copy of the preset, including its size and color. Click it again to reset your edits to the preset defaults.
 
@@ -119,7 +123,7 @@ Size is rounded to two decimal places. Click the color swatch to choose a color 
 
 ### Editing text styles
 
-In **Select** mode, click an imported or newly added label to open **Text style**. Change the font size in points, choose a color with the swatch, or edit the label in **Text**. A positive `BasicFillStyles.Size` in `store.json` takes precedence over the mobile style's font size.
+In **Select** mode, double-click an imported or newly added label to open **Text style**. Change the font size in points, choose a color with the swatch, or edit the label in **Text**. A positive `BasicFillStyles.Size` in `store.json` takes precedence over the mobile style's font size.
 
 Browse **Presets** below the text field. Each tile shows an “Aa” preview, the style name and its category from `MobileStyles.stylx`. Click a tile to apply the preset's font, size, color and halo while keeping the label's wording, location and rotation. You can then edit the size and color independently. Previews and labels use the same Runtime text styling, which omits advanced effects such as callouts and shield artwork.
 
@@ -127,7 +131,7 @@ Edits appear on the map immediately. Use **Save** to keep them. Clearing the fie
 
 ### Editing line styles
 
-In **Select** mode, click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately and preserve the line's geometry and markers.
+In **Select** mode, double-click an imported line, a drawn polyline or a freehand stroke to open **Line style**. **Width (pt)** uses the same units as `BasicLineStyles.Width` in `store.json`. A positive stored width overrides the mobile style's default. Click the color swatch to choose a preset color or open **More Colors** for the gradient. Width and color changes apply immediately and preserve the line's geometry and markers.
 
 Scroll through **Presets** to browse line styles from `MobileStyles.stylx`. Click a tile to apply its symbol, width and color. The selected tile stays highlighted. Reapplying it restores its defaults. For tapered lines, width refers to the wider endpoint and editing it scales both ends proportionally. **No Border**, marked with a slash, hides the stroke. Choose another preset or increase the width before deselecting if you want the line to remain visible.
 
@@ -139,7 +143,7 @@ Box selections have no resize handles, even for one graphic. Click empty space t
 
 ### Editing polygon styles
 
-In **Select** mode, click a polygon, circle or ellipse to open **Polygon style**. **Outline width (pt)** uses `BasicLineStyles.Width` from `store.json` when available. Set it to **0** to hide the outline without changing the fill. Enter a positive width to restore it. A hollow polygon with no outline is invisible once deselected. Click **Outline color** or **Fill color** to choose a color independently from the palette or the **More Colors** gradient.
+In **Select** mode, double-click a polygon, circle or ellipse to open **Polygon style**. **Outline width (pt)** uses `BasicLineStyles.Width` from `store.json` when available. Set it to **0** to hide the outline without changing the fill. Enter a positive width to restore it. A hollow polygon with no outline is invisible once deselected. Click **Outline color** or **Fill color** to choose a color independently from the palette or the **More Colors** gradient.
 
 Choosing a fill color adds a solid fill to a hollow polygon, recolors existing hatching and preserves the opacity of translucent fills. Use **Save** to keep changes. Box selections remain move-only.
 
